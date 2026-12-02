@@ -11,7 +11,12 @@ export const STEP_IDS = [
 ] as const;
 export type StepId = (typeof STEP_IDS)[number];
 
-export type Version = 'short' | 'long';
+/** Versions of each step, in unlock order. Unlock levels live in rules.ts (VERSIONS). */
+export const VERSION_IDS = ['short', 'long', 'v3', 'v4'] as const;
+export type Version = (typeof VERSION_IDS)[number];
+
+export type ThemeMode = 'day' | 'night';
+export type ThemeOverride = 'auto' | ThemeMode;
 export type StepStatus = 'idle' | 'started' | 'done';
 
 export type StepData = Record<string, string | number | boolean>;
@@ -30,7 +35,10 @@ export interface DayState {
   steps: Record<StepId, StepState>;
   /** today's stardust meter (the day's energy), 0..stardustMax */
   stardust: number;
-  spellToolId: string | null;
+  /** tools picked for Spell of the Day (up to SPELL_MAX_TOOLS) */
+  spellToolIds: string[];
+  /** extra tools added to today only (pinned tools show every day) */
+  addedTools: string[];
   toolsDone: string[];
   ended: boolean;
 }
@@ -106,6 +114,8 @@ export interface Settings {
   combineMomentumMovement: boolean;
   /** user's own YouTube/Spotify link for the Momentum step */
   musicUrl: string;
+  /** day/night look follows the clock ('auto'); tester can force one */
+  themeOverride: ThemeOverride;
 }
 
 export interface GameState {

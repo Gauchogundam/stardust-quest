@@ -1,4 +1,4 @@
-import type { StepId, Version } from './types';
+import type { StepId, ThemeMode, Version } from './types';
 
 // Every number below is a PLACEHOLDER unless the spec states it.
 // The spec leaves almost all of them as TBD; change them here in one place.
@@ -20,21 +20,34 @@ export interface StepRule {
   target: Record<Version, number>;
 }
 
+/**
+ * Versions of every step, in order. A version unlocks when the player reaches `unlockLevel`;
+ * earlier versions always stay selectable. Levels are PLACEHOLDERS (spec: other variations get added later).
+ */
+export const VERSIONS: { id: Version; unlockLevel: number }[] = [
+  { id: 'short', unlockLevel: 1 },
+  { id: 'long', unlockLevel: 1 },
+  { id: 'v3', unlockLevel: 2 },
+  { id: 'v4', unlockLevel: 4 },
+];
+
+const ver = (short: number, long: number, v3: number, v4: number): Record<Version, number> => ({ short, long, v3, v4 });
+
 export const STEP_RULES: Record<StepId, StepRule> = {
-  // target = seconds. Long = 15 min (spec). Short = placeholder 5 min.
-  meditate: { cost: 0, joules: { short: 5, long: 10 }, target: { short: 5 * 60, long: 15 * 60 } },
+  // target = seconds. Long = 15 min (spec); the other lengths are placeholders.
+  meditate: { cost: 0, joules: ver(5, 10, 15, 20), target: ver(5 * 60, 15 * 60, 20 * 60, 25 * 60) },
   // target = wand charge seconds (placeholder: how a wand fills is TBD)
-  momentum: { cost: 10, joules: { short: 5, long: 10 }, target: { short: 3 * 60, long: 10 * 60 } },
-  // target = number of items ticked (short: water; long: water + food)
-  elixir: { cost: 5, joules: { short: 5, long: 10 }, target: { short: 1, long: 2 } },
-  // target = number of moves ticked (placeholder routine)
-  movement: { cost: 10, joules: { short: 5, long: 10 }, target: { short: 3, long: 5 } },
-  // target = number of fields filled in
-  transformation: { cost: 5, joules: { short: 5, long: 10 }, target: { short: 1, long: 2 } },
-  // target = a tool chosen
-  spell: { cost: 5, joules: { short: 5, long: 10 }, target: { short: 1, long: 1 } },
+  momentum: { cost: 10, joules: ver(5, 10, 15, 20), target: ver(3 * 60, 10 * 60, 15 * 60, 20 * 60) },
+  // target = number of items ticked (1 = water only, 2 = water + food)
+  elixir: { cost: 5, joules: ver(5, 10, 15, 20), target: ver(1, 2, 2, 2) },
+  // target = number of moves ticked (placeholder routine, max MOVEMENT_MOVE_COUNT)
+  movement: { cost: 10, joules: ver(5, 10, 15, 20), target: ver(3, 5, 5, 5) },
+  // target = number of fields filled in (1 = feeling, 2 = feeling + outfit)
+  transformation: { cost: 5, joules: ver(5, 10, 15, 20), target: ver(1, 2, 2, 2) },
+  // target = number of tools chosen (max SPELL_MAX_TOOLS)
+  spell: { cost: 5, joules: ver(5, 10, 15, 20), target: ver(1, 1, 2, 3) },
   // target = stars caught today. Costs nothing: it is the bedtime step.
-  starjar: { cost: 0, joules: { short: 5, long: 10 }, target: { short: 1, long: 3 } },
+  starjar: { cost: 0, joules: ver(5, 10, 15, 20), target: ver(1, 3, 5, 7) },
 };
 
 export const MOVEMENT_MOVE_COUNT = 5;
@@ -55,3 +68,14 @@ export const STARTING_UNLOCKED_TOOLS = 5;
 /** How many recent reward types to avoid repeating when there are other choices. */
 export const REWARD_VARIETY_WINDOW = 5;
 
+
+/** Spell of the Day: how many tools can be chosen (placeholder). */
+export const SPELL_MAX_TOOLS = 3;
+
+/** Star Jar notes can be long (multiline). */
+export const STAR_NOTE_MAX = 1000;
+
+/** Day look runs from DAY_STARTS_HOUR up to (not including) NIGHT_STARTS_HOUR, local time (placeholder hours). */
+export const DAY_STARTS_HOUR = 6;
+export const NIGHT_STARTS_HOUR = 18;
+export const THEME_MODES: ThemeMode[] = ['day', 'night'];

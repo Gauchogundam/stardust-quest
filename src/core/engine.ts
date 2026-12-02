@@ -4,7 +4,10 @@ import {
   MOVEMENT_MOVE_COUNT,
   REWARD_VARIETY_WINDOW,
   STARDUST_MAX,
+  SPELL_MAX_TOOLS,
+  STAR_NOTE_MAX,
   STARDUST_PER_SECOND,
+  VERSIONS,
   STARTING_UNLOCKED_TOOLS,
   STEP_RULES,
   TOOL_COST,
@@ -38,7 +41,7 @@ function newStep(): StepState {
 export function newDay(dayKey: string): DayState {
   const steps = {} as Record<StepId, StepState>;
   for (const id of STEP_IDS) steps[id] = newStep();
-  return { dayKey, steps, stardust: 0, spellToolId: null, toolsDone: [], ended: false };
+  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false };
 }
 
 export const defaultSettings: Settings = {
@@ -47,6 +50,7 @@ export const defaultSettings: Settings = {
   ignoreStardustCost: false,
   combineMomentumMovement: false,
   musicUrl: '',
+  themeOverride: 'auto',
 };
 
 export function createInitialState(todayDate: string): GameState {
@@ -125,8 +129,16 @@ export function stepsDone(s: GameState): number {
 
 // ---------- steps ----------
 
+export function isVersionUnlocked(level: number, version: Version): boolean {
+  const v = VERSIONS.find((x) => x.id === version);
+  return !!v && level >= v.unlockLevel;
+}
+
+export const unlockLevelOf = (version: Version) => VERSIONS.find((x) => x.id === version)?.unlockLevel ?? 1;
+
+/** Pick a version: only unlocked ones (earlier ones always stay selectable), and only before the step begins. */
 export function selectVersion(s: GameState, id: StepId, version: Version): GameState {
-  if (locked(s) || s.day.steps[id].status !== 'idle') return s; // locked once begun
+  if (locked(s) || s.day.steps[id].status !== 'idle' || !isVersionUnlocked(s.level, version)) return s;
   return patchStep(s, id, { version });
 }
 
@@ -182,13 +194,13 @@ export function stepProgressUnits(s: GameState, id: StepId): number {
     case 'momentum':
       return st.progress;
     case 'elixir':
-      return (st.data.water === true ? 1 : 0) + (st.version === 'long' && st.data.food === true ? 1 : 0);
+      return (st.data.water === true ? 1 : 0) + (stepTarget(s, 'elixir') >= 2 && st.data.food === true ? 1 : 0);
     case 'movement':
       return movementDone(s);
     case 'transformation':
-      return (filled(st.data.feel) ? 1 : 0) + (st.version === 'long' && filled(st.data.outfit) ? 1 : 0);
+      return (filled(st.data.feel) ? 1 : 0) + (stepTarget(s, 'transformation') >= 2 && filled(st.data.outfit) ? 1 : 0);
     case 'spell':
-      return s.day.spellToolId ? 1 : 0;
+      return s.day.spellToolIds.length;
     case 'starjar':
       return starsToday(s);
   }
@@ -205,14 +217,18 @@ export function completeStep(s: GameState, id: StepId): GameState {
   return patchStep(s, id, { status: 'done' });
 }
 
-export function chooseSpell(s: GameState, toolId: string): GameState {
+/** Add or remove a tool from today's Spell of the Day (up to SPELL_MAX_TOOLS, unlocked tools only). */
+export function toggleSpellTool(s: GameState, toolId: string): GameState {
   const t = s.tools[toolId];
   if (locked(s) || !t || !t.unlocked || s.day.steps.spell.status === 'done') return s;
-  return { ...s, day: { ...s.day, spellToolId: toolId } };
+  const has = s.day.spellToolIds.includes(toolId);
+  if (!has && s.day.spellToolIds.length >= SPELL_MAX_TOOLS) return s;
+  const spellToolIds = has ? s.day.spellToolIds.filter((x) => x !== toolId) : [...s.day.spellToolIds, toolId];
+  return { ...s, day: { ...s.day, spellToolIds } };
 }
 
 export function addStar(s: GameState, text: string): GameState {
-  const clean = text.trim().slice(0, 140);
+  const clean = text.trim().slice(0, STAR_NOTE_MAX);
   if (!clean) return s;
   const [n, id] = genId(s, 'star');
   return { ...n, stars: [{ id, dayKey: n.day.dayKey, text: clean }, ...n.stars] };
@@ -245,11 +261,23 @@ export function starTool(s: GameState, toolId: string, starred: boolean): GameSt
   return { ...s, tools: { ...s.tools, [toolId]: { ...t, starred } } };
 }
 
-export function canCompleteTool(s: GameState, toolId: string): boolean {
-  const t = s.tools[toolId];
-  return !!t && t.unlocked && t.pinned && !locked(s) && !s.day.toolsDone.includes(toolId) && canAfford(s, TOOL_COST);
+/** Extra tools in today's list: pinned ones (every day) plus ones added for today only. Unlocked tools only. */
+export function dayTools(s: GameState): string[] {
+  return TOOL_IDS.filter((id) => s.tools[id].unlocked && (s.tools[id].pinned || s.day.addedTools.includes(id)));
 }
 
+export function addToToday(s: GameState, toolId: string, on: boolean): GameState {
+  const t = s.tools[toolId];
+  if (locked(s) || !t || !t.unlocked) return s;
+  const has = s.day.addedTools.includes(toolId);
+  if (on === has) return s;
+  const addedTools = on ? [...s.day.addedTools, toolId] : s.day.addedTools.filter((x) => x !== toolId);
+  return { ...s, day: { ...s.day, addedTools } };
+}
+
+export function canCompleteTool(s: GameState, toolId: string): boolean {
+  return !locked(s) && dayTools(s).includes(toolId) && !s.day.toolsDone.includes(toolId) && canAfford(s, TOOL_COST);
+}
 export function completeTool(s: GameState, toolId: string): GameState {
   if (!canCompleteTool(s, toolId)) return s;
   const paid = spend(s, TOOL_COST);

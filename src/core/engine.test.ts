@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addStar, addTimedProgress, canComplete, canStart, chooseSpell, completeStep, completeTool, createInitialState,
+  addStar, addTimedProgress, canComplete, canStart, toggleSpellTool, addToToday, dayTools, isVersionUnlocked, completeStep, completeTool, createInitialState,
   createSection, dayJoules, deleteSection, endDay, moveTool, openChest, openEnvelope, pickRewardType, pinTool,
   rollover, selectVersion, setStepData, startStep, starTool, wandCharged, updateSettings, renameSection, stepsDone,
 } from './engine';
 import { REWARD_TYPES, STEP_IDS } from './types';
-import { joulesForLevel, TOOL_IDS } from './rules';
+import { joulesForLevel, TOOL_IDS, SPELL_MAX_TOOLS, STAR_NOTE_MAX, VERSIONS, DAY_STARTS_HOUR, NIGHT_STARTS_HOUR } from './rules';
 import { parseMusicLink } from './music';
+import { resolveThemeMode } from './theme';
 
 const fresh = () => createInitialState('2026-12-01');
 const seq = (...vals: number[]) => {
@@ -107,12 +108,21 @@ describe('tap steps', () => {
     s = setStepData(s, 'transformation', 'feel', '  brave ');
     expect(canComplete(s, 'transformation')).toBe(true);
   });
-  it('spell: pick an unlocked tool only, then complete', () => {
+  it('spell: pick unlocked tools (several, up to the max), then complete', () => {
     let s = startStep(free(), 'spell');
-    expect(chooseSpell(s, 'tool8').day.spellToolId).toBeNull(); // locked
+    expect(toggleSpellTool(s, 'tool8').day.spellToolIds).toEqual([]); // locked tool
     expect(canComplete(s, 'spell')).toBe(false);
-    s = chooseSpell(s, 'tool2');
+    s = toggleSpellTool(s, 'tool2');
     expect(completeStep(s, 'spell').day.steps.spell.status).toBe('done');
+    s = toggleSpellTool(toggleSpellTool(toggleSpellTool(s, 'tool1'), 'tool3'), 'tool4');
+    expect(s.day.spellToolIds).toHaveLength(SPELL_MAX_TOOLS); // 4th ignored
+    s = toggleSpellTool(s, 'tool1'); // toggles off
+    expect(s.day.spellToolIds).toEqual(['tool2', 'tool3']);
+  });
+  it('spell tools can be chosen before beginning the step', () => {
+    const s = toggleSpellTool(free(), 'tool1');
+    expect(s.day.spellToolIds).toEqual(['tool1']);
+    expect(s.day.steps.spell.status).toBe('idle');
   });
   it('star jar counts stars typed today; empty notes ignored', () => {
     let s = startStep(free(), 'starjar');
@@ -125,6 +135,12 @@ describe('tap steps', () => {
     expect(canComplete(l, 'starjar')).toBe(false);
     l = addStar(l, 'c');
     expect(canComplete(l, 'starjar')).toBe(true);
+  });
+  it('star notes can be long and multiline, up to the limit', () => {
+    const long = 'line one\nline two\n' + 'x'.repeat(500);
+    expect(addStar(fresh(), long).stars[0].text).toBe(long);
+    expect(addStar(fresh(), 'y'.repeat(STAR_NOTE_MAX + 50)).stars[0].text).toHaveLength(STAR_NOTE_MAX);
+    expect(STAR_NOTE_MAX).toBeGreaterThan(140);
   });
   it('nothing works after the day has ended', () => {
     let s = endDay(free());
@@ -155,12 +171,73 @@ describe('toolbox', () => {
     expect(s.tools.tool3.sectionId).toBeNull();
     expect(s.sections).toHaveLength(0);
   });
-  it('pinned tools can be done once per day, cost stardust, earn joules', () => {
-    let s = updateSettings(pinTool(fresh(), 'tool1', true), { ignoreStardustCost: true });
+  it('extra tools in today\'s list = pinned (every day) + added for today only', () => {
+    let s = pinTool(fresh(), 'tool1', true);
+    s = addToToday(s, 'tool3', true);
+    expect(dayTools(s)).toEqual(['tool1', 'tool3']);
+    expect(addToToday(s, 'tool8', true).day.addedTools).toEqual(['tool3']); // locked tool
+    s = addToToday(s, 'tool3', false);
+    expect(dayTools(s)).toEqual(['tool1']);
+    // next day: pinned stays, added-today is gone
+    s = addToToday(s, 'tool2', true);
+    const n = rollover(s, '2026-12-02');
+    expect(dayTools(n)).toEqual(['tool1']);
+  });
+  it('extra tools can be done once per day, cost stardust, earn joules', () => {
+    let s = updateSettings(addToToday(pinTool(fresh(), 'tool1', true), 'tool2', true), { ignoreStardustCost: true });
     s = completeTool(s, 'tool1');
-    expect(dayJoules(s).base).toBe(3);
-    expect(completeTool(s, 'tool1').day.toolsDone).toHaveLength(1);
-    expect(completeTool(updateSettings(fresh(), { ignoreStardustCost: true }), 'tool1').day.toolsDone).toHaveLength(0); // not pinned
+    s = completeTool(s, 'tool2');
+    expect(dayJoules(s).base).toBe(6);
+    expect(completeTool(s, 'tool1').day.toolsDone).toHaveLength(2);
+    expect(completeTool(updateSettings(fresh(), { ignoreStardustCost: true }), 'tool1').day.toolsDone).toHaveLength(0); // not in today's list
+    expect(completeTool(updateSettings(fresh(), { ignoreStardustCost: false }), 'tool1').day.toolsDone).toHaveLength(0);
+  });
+});
+
+describe('versions unlock with level', () => {
+  it('placeholder unlock levels: first two at level 1, the rest later, in order', () => {
+    expect(VERSIONS.map((v) => v.id)).toEqual(['short', 'long', 'v3', 'v4']);
+    expect(VERSIONS[0].unlockLevel).toBe(1);
+    for (let i = 1; i < VERSIONS.length; i++) expect(VERSIONS[i].unlockLevel).toBeGreaterThanOrEqual(VERSIONS[i - 1].unlockLevel);
+  });
+  it('locked versions cannot be selected; earlier ones stay selectable', () => {
+    let s = selectVersion(fresh(), 'elixir', 'v3');
+    expect(s.day.steps.elixir.version).toBe('short'); // locked at level 1
+    expect(isVersionUnlocked(1, 'v3')).toBe(false);
+    s = { ...s, level: 2 };
+    s = selectVersion(s, 'elixir', 'v3');
+    expect(s.day.steps.elixir.version).toBe('v3');
+    s = selectVersion(s, 'elixir', 'short'); // going back is fine
+    expect(s.day.steps.elixir.version).toBe('short');
+    expect(selectVersion({ ...s, level: 2 }, 'elixir', 'v4').day.steps.elixir.version).toBe('short');
+    expect(selectVersion({ ...s, level: 4 }, 'elixir', 'v4').day.steps.elixir.version).toBe('v4');
+  });
+  it('higher versions ask for more and pay more', () => {
+    let s = updateSettings({ ...fresh(), level: 4 }, { ignoreStardustCost: true });
+    s = selectVersion(s, 'starjar', 'v4');
+    s = startStep(s, 'starjar');
+    for (let i = 0; i < 6; i++) s = addStar(s, `s${i}`);
+    expect(canComplete(s, 'starjar')).toBe(false);
+    s = addStar(s, 's7');
+    expect(canComplete(s, 'starjar')).toBe(true);
+    expect(dayJoules(completeStep(s, 'starjar')).base).toBe(20);
+  });
+});
+
+describe('day / night theme', () => {
+  it('follows the local hour', () => {
+    expect(resolveThemeMode(DAY_STARTS_HOUR)).toBe('day');
+    expect(resolveThemeMode(12)).toBe('day');
+    expect(resolveThemeMode(NIGHT_STARTS_HOUR - 1)).toBe('day');
+    expect(resolveThemeMode(NIGHT_STARTS_HOUR)).toBe('night');
+    expect(resolveThemeMode(23)).toBe('night');
+    expect(resolveThemeMode(0)).toBe('night');
+    expect(resolveThemeMode(DAY_STARTS_HOUR - 1)).toBe('night');
+  });
+  it('tester override wins', () => {
+    expect(resolveThemeMode(23, 'day')).toBe('day');
+    expect(resolveThemeMode(12, 'night')).toBe('night');
+    expect(resolveThemeMode(12, 'auto')).toBe('day');
   });
 });
 
@@ -185,6 +262,13 @@ describe('end of day, envelope, levels, chests', () => {
     expect(s.level).toBe(1);
     expect(s.chests).toHaveLength(0);
     expect(openEnvelope(s, s.envelopes[0].id).totalJoules).toBe(40); // no double collect
+  });
+  it('no level-up means no chest: the flow ends at the envelope', () => {
+    const s = openEnvelope(endDay(bigDay()), 'env1');
+    expect(s.level).toBe(1);
+    expect(s.chests).toHaveLength(0);
+    expect(s.envelopes[0].result?.chestIds).toEqual([]);
+    expect(s.rewardHistory).toEqual([]);
   });
   it('enough joules level up and give a chest', () => {
     let s = bigDay();
@@ -258,14 +342,15 @@ describe('days', () => {
 
 describe('music link parsing', () => {
   it.each([
-    ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'youtube', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
-    ['https://youtu.be/dQw4w9WgXcQ?si=abc', 'youtube', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
-    ['https://www.youtube.com/playlist?list=PL123abc', 'youtube', 'https://www.youtube-nocookie.com/embed/videoseries?list=PL123abc'],
-    ['https://music.youtube.com/watch?v=dQw4w9WgXcQ', 'youtube', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ'],
-    ['https://open.spotify.com/playlist/37i9dQZF1DX0XUsuxWHRQd?si=x', 'spotify', 'https://open.spotify.com/embed/playlist/37i9dQZF1DX0XUsuxWHRQd'],
-    ['open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC', 'spotify', 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC'],
-  ])('%s', (input, kind, src) => expect(parseMusicLink(input)).toEqual({ kind, src }));
-  it.each(['', 'hello', 'https://example.com/x', 'https://youtube.com/watch?v=bad'])('rejects %s', (i) =>
+    ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', { kind: 'youtube', videoId: 'dQw4w9WgXcQ', playlistId: undefined, src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' }],
+    ['https://youtu.be/dQw4w9WgXcQ?si=abc', { kind: 'youtube', videoId: 'dQw4w9WgXcQ', src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' }],
+    ['https://www.youtube.com/playlist?list=PLabcdefghij123', { kind: 'youtube', videoId: undefined, playlistId: 'PLabcdefghij123', src: 'https://www.youtube-nocookie.com/embed/videoseries?list=PLabcdefghij123' }],
+    ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabcdefghij123', { kind: 'youtube', videoId: 'dQw4w9WgXcQ', playlistId: 'PLabcdefghij123' }],
+    ['https://music.youtube.com/watch?v=dQw4w9WgXcQ', { kind: 'youtube', videoId: 'dQw4w9WgXcQ' }],
+    ['https://open.spotify.com/playlist/37i9dQZF1DX0XUsuxWHRQd?si=x', { kind: 'spotify', src: 'https://open.spotify.com/embed/playlist/37i9dQZF1DX0XUsuxWHRQd' }],
+    ['open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC', { kind: 'spotify', src: 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC' }],
+  ])('%s', (input, expected) => expect(parseMusicLink(input)).toMatchObject(expected));
+  it.each(['', 'hello', 'https://example.com/x', 'https://youtube.com/watch?v=bad', 'https://youtube.com/playlist?list=x'])('rejects %s', (i) =>
     expect(parseMusicLink(i).kind).toBe('invalid'));
 });
 
