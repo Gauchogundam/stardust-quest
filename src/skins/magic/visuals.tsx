@@ -83,7 +83,7 @@ export function Jar({ count }: { count: number }) {
     const row = Math.floor(i / 6);
     const x = 54 + col * 18 + (row % 2) * 9 + ((i * 7) % 5);
     const y = 218 - row * 20 - ((i * 3) % 4);
-    return <path key={i} d={starPath(x, y, 9)} fill={colors[i % colors.length]} />;
+    return <path key={i} d={starPath(x, y, 11)} fill={colors[i % colors.length]} />;
   });
   return (
     <svg viewBox="0 0 200 250" className="visual visual-jar" role="img" aria-label={`Star jar with ${count} stars`}>

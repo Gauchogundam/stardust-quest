@@ -22,6 +22,7 @@ export const labels: Labels = {
   toolDone: 'Done ✓',
   endMyDay: 'End my day',
   dayCompleteBanner: 'Day complete. Your envelope is waiting.',
+  dayCompleteDone: 'Day complete. See you tomorrow for a new quest!',
   openRewards: 'Open my rewards',
   chooseVersion: 'Choose a version',
   versionShort: 'Short',

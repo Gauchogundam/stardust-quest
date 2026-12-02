@@ -38,6 +38,7 @@ export interface Labels {
   toolDone: string;
   endMyDay: string;
   dayCompleteBanner: string;
+  dayCompleteDone: string;
   openRewards: string;
   chooseVersion: string;
   versionShort: string;

@@ -89,7 +89,7 @@ export function Today({ openStep, openEnd }: { openStep: (id: StepId) => void; o
 
       {s.day.ended ? (
         <div className="card ended">
-          <p>{L.dayCompleteBanner}</p>
+          <p>{waiting > 0 ? L.dayCompleteBanner : L.dayCompleteDone}</p>
           {waiting > 0 && (
             <button className="btn primary big" onClick={openEnd}>
               {L.openRewards}
