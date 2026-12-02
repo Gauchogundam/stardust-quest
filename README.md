@@ -31,4 +31,11 @@ Each visual is one component in `src/skins/magic/visuals.tsx` (`Envelope`, `Ches
 `settings.combineMomentumMovement` exists in the saved data and shows as a disabled switch in Settings. The flow is not built yet.
 
 ## Deploy to GitHub Pages
-See the bottom of the hand-off notes or use `.github/workflows/pages.yml` (Settings > Pages > Source: GitHub Actions). The build uses relative asset paths, so it works under `https://<user>.github.io/<repo>/`.
+The build uses relative asset paths, so it works under `https://<user>.github.io/<repo>/`.
+
+1. On github.com (Katja's account) create an empty repo, e.g. `stardust-quest` (no README/licence).
+2. In this folder: `git remote add origin https://github.com/<user>/stardust-quest.git`, `git branch -M main`, `git push -u origin main`.
+3. In the repo: Settings > Pages > Build and deployment > Source: **GitHub Actions**. The included workflow (`.github/workflows/pages.yml`) then runs tests, builds and publishes on every push to `main` (watch it under the Actions tab).
+4. The site appears at `https://<user>.github.io/stardust-quest/` after the first run (about 1 minute).
+
+No-Actions alternative: `npm run build`, then drag the contents of `dist/` onto https://app.netlify.com/drop, or push `dist/` to a `gh-pages` branch and set Settings > Pages > Source: Deploy from a branch.
