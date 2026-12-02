@@ -21,9 +21,19 @@ export class LocalStorageAdapter implements StorageAdapter {
       if (data.version !== 1 || !data.day || !data.tools) return null;
       // Fill in anything added since the save was written.
       const base = createInitialState(data.day.dayKey);
+      // Saves from the first test build had a single spellToolId and no added-today list.
+      const oldDay = data.day as GameState['day'] & { spellToolId?: string | null };
+      const day = {
+        ...base.day,
+        ...oldDay,
+        spellToolIds: Array.isArray(oldDay.spellToolIds) ? oldDay.spellToolIds : oldDay.spellToolId ? [oldDay.spellToolId] : [],
+        addedTools: Array.isArray(oldDay.addedTools) ? oldDay.addedTools : [],
+      };
+      delete (day as { spellToolId?: unknown }).spellToolId;
       return {
         ...base,
         ...data,
+        day,
         settings: { ...defaultSettings, ...data.settings },
         tools: { ...base.tools, ...data.tools },
         lifetime: { ...base.lifetime, ...data.lifetime },

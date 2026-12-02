@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { joulesForLevel, unopenedChests, updateSettings } from '../core';
+import { joulesForLevel, unopenedChests, updateSettings, type ThemeOverride } from '../core';
 import { skins } from '../skins';
-import { Gauge } from './common';
+import { Gauge, Segmented } from './common';
 import { useGame } from './store';
 
 export function Me({ openEnd }: { openEnd: () => void }) {
@@ -61,6 +61,19 @@ export function Me({ openEnd }: { openEnd: () => void }) {
           <input type="checkbox" checked={s.settings.ignoreStardustCost} onChange={(e) => apply((x) => updateSettings(x, { ignoreStardustCost: e.target.checked }))} />
           <span><strong>{L.settingIgnore}</strong><em>{L.settingIgnoreHelp}</em></span>
         </label>
+        <div className="setting-block">
+          <strong>{L.settingTheme}</strong>
+          <em>{L.settingThemeHelp}</em>
+          <Segmented<ThemeOverride>
+            value={s.settings.themeOverride}
+            onChange={(v) => apply((x) => updateSettings(x, { themeOverride: v }))}
+            options={[
+              { id: 'auto', label: L.themeAuto },
+              { id: 'day', label: L.themeDay },
+              { id: 'night', label: L.themeNight },
+            ]}
+          />
+        </div>
         {/* HOOK: combined Momentum + Movement mode. The flag lives in settings; the flow is not built yet. */}
         <label className="setting disabled">
           <input type="checkbox" disabled checked={s.settings.combineMomentumMovement} readOnly />
@@ -85,7 +98,7 @@ export function Me({ openEnd }: { openEnd: () => void }) {
             {confirmReset ? L.settingResetConfirm : L.settingReset}
           </button>
         </div>
-        <p className="muted small version">{L.appName} · v0.1 test</p>
+        <p className="muted small version-note">{L.appName} · v0.1 test</p>
       </section>
     </div>
   );

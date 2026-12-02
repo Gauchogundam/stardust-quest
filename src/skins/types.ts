@@ -1,17 +1,16 @@
 // The contract every skin implements. A skin = look + words. It never contains game rules.
 import type { ComponentType } from 'react';
-import type { RewardType, StepId } from '../core/types';
+import type { RewardType, StepId, ThemeMode, Version } from '../core/types';
 
 export interface StepCopy {
   name: string;
   icon: string;
-  /** one-liner shown on the quest card / top of the step */
+  /** short description shown right under the title */
   summary: string;
-  /** short and long version descriptions */
-  short: string;
-  long: string;
-  /** text behind the small 'why we do this' info button */
-  why: string;
+  /** what each version asks for (short, long, then the ones that unlock with level) */
+  versions: Record<Version, string>;
+  /** the expandable 'More' explanation, in two parts */
+  more: { science: string; energetic: string };
   /** movement only: names of the routine's moves */
   moves?: string[];
 }
@@ -32,8 +31,6 @@ export interface Labels {
   wandLabel: string;
   multiplierOn: string;
   multiplierOff: string;
-  extraToolsTitle: string;
-  extraToolsEmpty: string;
   doTool: (cost: number) => string;
   toolDone: string;
   endMyDay: string;
@@ -41,17 +38,50 @@ export interface Labels {
   dayCompleteDone: string;
   openRewards: string;
   chooseVersion: string;
-  versionShort: string;
-  versionLong: string;
   versionLocked: string;
+  versionName: (v: Version) => string;
+  versionUnlocksAt: (level: number) => string;
+  moreButton: string;
+  lessButton: string;
+  scienceTitle: string;
+  energeticTitle: string;
+  stardustMini: string;
+  wandLit: string;
+  extraTag: string;
+  spellChosenTitle: string;
+  spellNone: string;
+  spellAddEdit: string;
+  spellPickBanner: (n: number, max: number) => string;
+  spellPickDone: string;
+  spellChoose: string;
+  spellChosen: string;
+  musicUse: string;
+  musicEmbedError: string;
+  musicYoutubeHint: string;
+  spotifyNote: string;
+  pillAll: string;
+  pillStarred: string;
+  pillLocked: string;
+  newSection: string;
+  noToolsHere: string;
+  howToTitle: string;
+  pinEveryDay: string;
+  unpinEveryDay: string;
+  addToToday: string;
+  removeFromToday: string;
+  lockedDetail: string;
+  sectionLabel: string;
+  settingTheme: string;
+  settingThemeHelp: string;
+  themeAuto: string;
+  themeDay: string;
+  themeNight: string;
   begin: (cost: number) => string;
   notEnoughStardust: (need: number) => string;
   stepDone: string;
   earned: (base: number, mult: number, total: number) => string;
   markDone: string;
   close: string;
-  whyTitle: string;
-  infoLabel: string;
   stepTodo: string;
   stepInProgress: string;
   // meditate
@@ -63,7 +93,6 @@ export interface Labels {
   // momentum
   musicTitle: string;
   musicPlaceholder: string;
-  musicSave: string;
   musicClear: string;
   musicInvalid: string;
   musicNone: string;
@@ -81,9 +110,6 @@ export interface Labels {
   outfitLabel: string;
   outfitPlaceholder: string;
   // spell
-  spellPick: string;
-  spellEmpty: string;
-  spellToday: string;
   // star jar
   starPlaceholder: string;
   starCatch: string;
@@ -94,7 +120,6 @@ export interface Labels {
   // toolbox
   toolboxTitle: string;
   toolboxIntro: string;
-  starredOnly: string;
   unsorted: string;
   newSectionPlaceholder: string;
   addSection: string;
@@ -107,8 +132,6 @@ export interface Labels {
   unpinLabel: string;
   starLabel: string;
   unstarLabel: string;
-  lockedTitle: string;
-  lockedText: string;
   // end of day
   eodTitle: string;
   eodConfirmIntro: (done: number, total: number) => string;
@@ -155,6 +178,10 @@ export interface SkinVisuals {
   Envelope: ComponentType<{ open: boolean }>;
   Chest: ComponentType<{ open: boolean }>;
   Jar: ComponentType<{ count: number }>;
+  /** small icon at the top of Today that lights up when the wand is full */
+  WandBadge: ComponentType<{ lit: boolean }>;
+  /** decorative backdrop behind every screen (sun scene by day, moon and line art by night) */
+  Scene: ComponentType<{ mode: ThemeMode }>;
   Wand: ComponentType<{ charge: number }>;
 }
 
@@ -162,8 +189,8 @@ export interface Skin {
   id: string;
   /** shown in the skin picker (picker only appears when 2+ skins exist) */
   name: string;
-  /** CSS custom properties applied to the page root: colours, fonts, background */
-  theme: Record<string, string>;
+  /** CSS custom properties applied to the page root, one set per look: colours, fonts, background */
+  themes: Record<ThemeMode, Record<string, string>>;
   /** tab bar icons (emoji or any short text; swap for your own art later) */
   icons: {
     today: string;
@@ -178,11 +205,10 @@ export interface Skin {
     pin: string;
     starTool: string;
     locked: string;
-    info: string;
   };
   labels: Labels;
   steps: Record<StepId, StepCopy>;
   rewards: Record<RewardType, { title: string; description: string; icon: string }>;
-  tools: Record<string, { name: string; description: string; icon: string }>;
+  tools: Record<string, { name: string; description: string; howTo: string; icon: string }>;
   visuals: SkinVisuals;
 }

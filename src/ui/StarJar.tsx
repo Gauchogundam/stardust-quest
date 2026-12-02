@@ -22,7 +22,7 @@ export function StarJar() {
           {s.stars.map((st) => (
             <li key={st.id}>
               <span aria-hidden>{skin.icons.star}</span>
-              <span className="grow">{st.text}</span>
+              <span className="grow star-text">{st.text}</span>
               <span className="muted small">{st.dayKey.split('~')[0]}</span>
             </li>
           ))}

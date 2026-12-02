@@ -89,7 +89,8 @@ const datePart = (key: string) => key.split('~')[0];
  */
 export function rollover(s: GameState, todayDate: string, force = false): GameState {
   if (!force && datePart(s.day.dayKey) === todayDate) return s;
-  let next = s.day.ended ? s : endDay(s);
+  // A day with nothing earned just disappears; otherwise it is closed and its joules wait in an envelope.
+  let next = s.day.ended || dayJoules(s).total === 0 ? s : endDay(s);
   const dayCount = next.dayCount + 1;
   const key = force ? `${todayDate}~${dayCount}` : todayDate;
   next = { ...next, dayCount, day: newDay(key) };

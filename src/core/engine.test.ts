@@ -333,6 +333,11 @@ describe('days', () => {
     expect(n.envelopes[0]).toMatchObject({ dayKey: '2026-12-01', joules: 5 });
     expect(n.stars).toHaveLength(1); // jar keeps stars
   });
+  it('an empty day that rolls over leaves no envelope behind', () => {
+    const n = rollover(fresh(), '2026-12-02');
+    expect(n.day.dayKey).toBe('2026-12-02');
+    expect(n.envelopes).toHaveLength(0);
+  });
   it('tester force-new-day gives a distinct key that does not auto-roll again', () => {
     const f = rollover(fresh(), '2026-12-01', true);
     expect(f.day.dayKey).toBe('2026-12-01~1');

@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { STARDUST_MAX } from '../core';
+import { useGame } from './store';
 
 export function Meter({ value, max, color, label, right }: { value: number; max: number; color: string; label?: string; right?: string }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
@@ -39,24 +41,6 @@ export function Gauge({ fraction, level, caption, instant }: { fraction: number;
   );
 }
 
-/** Small round info button; the text stays hidden until it is tapped. */
-export function InfoButton({ label, title, text, icon }: { label: string; title: string; text: string; icon: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button className="info-btn" aria-label={label} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {icon}
-      </button>
-      {open && (
-        <div className="info-panel" role="note">
-          <strong>{title}</strong>
-          <p>{text}</p>
-        </div>
-      )}
-    </>
-  );
-}
-
 export function Segmented<T extends string>({ value, options, onChange, disabled }: { value: T; options: { id: T; label: ReactNode }[]; onChange: (v: T) => void; disabled?: boolean }) {
   return (
     <div className="segmented" role="radiogroup">
@@ -86,3 +70,25 @@ export const mmss = (secs: number) => {
 };
 
 export const round = (n: number) => Math.round(n);
+
+/** Small stardust meter for the top right corner. */
+export function StardustMini() {
+  const { state: s, skin } = useGame();
+  const v = Math.round(s.day.stardust);
+  return (
+    <div className="mini-stardust" role="progressbar" aria-label={skin.labels.stardustMini} aria-valuenow={v} aria-valuemin={0} aria-valuemax={STARDUST_MAX}>
+      <span aria-hidden>{skin.icons.stardust}</span>
+      <div className="mini-meter">
+        <div className="mini-fill" style={{ width: `${Math.max(0, Math.min(100, (s.day.stardust / STARDUST_MAX) * 100))}%` }} />
+      </div>
+      <span className="mini-num">{v}</span>
+    </div>
+  );
+}
+
+/** The skin's backdrop (sun scene by day, moon and line art by night). */
+export function Backdrop() {
+  const { skin, mode } = useGame();
+  const Scene = skin.visuals.Scene;
+  return <Scene mode={mode} />;
+}

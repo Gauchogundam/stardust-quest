@@ -2,74 +2,71 @@ import type { Skin } from '../types';
 
 const PH = 'PLACEHOLDER';
 
-// Spec wording is kept as written. "Why we do this" text and credible sources are TBD.
-const why = (spec: string) =>
-  `${PH}: Katja's "why we do this" text, with credible sources, goes here (TBD). From the Stardust Method page: "${spec}"`;
+// Spec wording is kept as written for the descriptions. Everything marked PLACEHOLDER / TBD is a
+// stand-in for Katja's own writing (the 'More' explanations, version texts, how-to texts).
+const more = (step: string) => ({
+  science: `${PH} (${step}): physical science explanation goes here. TBD: Katja writes this, with credible sources.`,
+  energetic: `${PH} (${step}): energetic explanation goes here. TBD: Katja writes this.`,
+});
+
+const versions = (short: string, long: string, v3: string, v4: string) => ({
+  short: `Short version: ${short}`,
+  long: `Long version: ${long}`,
+  v3: `Version 3 (${PH}): ${v3}`,
+  v4: `Version 4 (${PH}): ${v4}`,
+});
 
 export const steps: Skin['steps'] = {
   meditate: {
     name: 'Meditate',
     icon: '🧘',
     summary: 'Meditate and gather stardust to you.',
-    short: 'Short: TBD (placeholder: 5 minutes)',
-    long: 'Long: 15 minutes',
-    why: why('The stardust meter is your energy for the day.'),
+    versions: versions('TBD (placeholder: 5 minutes)', '15 minutes', '20 minutes', '25 minutes'),
+    more: more('Meditate'),
   },
   momentum: {
     name: 'Momentum',
     icon: '🪄',
     summary: 'Charge your magic wand with music. Music helps build positive momentum.',
-    short: `Short: TBD (placeholder: charge for 3 minutes)`,
-    long: `Long: TBD (placeholder: charge for 10 minutes)`,
-    why: why('Charging the wand gives a 2x multiplier on the points, coins or charges you earn from everything else that day.'),
+    versions: versions('TBD (placeholder: charge for 3 minutes)', 'TBD (placeholder: charge for 10 minutes)', 'charge for 15 minutes', 'charge for 20 minutes'),
+    more: more('Momentum'),
   },
   elixir: {
     name: 'Elixir',
     icon: '🧪',
     summary: 'Refill your magic and feel your body. Drinking water, eating healthy. Your water bottle is your mana potion.',
-    short: 'Short: TBD (placeholder: just the water)',
-    long: 'Long: TBD (placeholder: water and food)',
-    why: why('Refill your magic and feel your body.'),
+    versions: versions('TBD (placeholder: just the water)', 'TBD (placeholder: water and food)', 'water and food, more joules', 'water and food, even more joules'),
+    more: more('Elixir'),
   },
   movement: {
     name: 'Movement',
     icon: '🤸',
     summary: 'A stretching routine (TBD, Katja will come back to it).',
-    short: 'Short: TBD (placeholder: 3 moves)',
-    long: 'Long: TBD (placeholder: 5 moves)',
-    why: why('Inspired by the eight brocades (Baduanjin) and other sources that say to move your spine in certain ways every day.'),
-    moves: [
-      `Move 1 (${PH})`,
-      `Move 2 (${PH})`,
-      `Move 3 (${PH})`,
-      `Move 4 (${PH})`,
-      `Move 5 (${PH})`,
-    ],
+    versions: versions('TBD (placeholder: 3 moves)', 'TBD (placeholder: 5 moves)', '5 moves, more joules', '5 moves, even more joules'),
+    more: more('Movement'),
+    moves: [`Move 1 (${PH})`, `Move 2 (${PH})`, `Move 3 (${PH})`, `Move 4 (${PH})`, `Move 5 (${PH})`],
   },
   transformation: {
     name: 'Transformation Spell',
     icon: '👗',
     summary: 'Dress for what you want to feel and who you want to be.',
-    short: 'Short: TBD (placeholder: name the feeling)',
-    long: 'Long: TBD (placeholder: name the feeling and the outfit)',
-    why: why('Dress for what you want to feel and who you want to be.'),
+    versions: versions('TBD (placeholder: name the feeling)', 'TBD (placeholder: name the feeling and the outfit)', 'feeling and outfit, more joules', 'feeling and outfit, even more joules'),
+    more: more('Transformation Spell'),
   },
   spell: {
     name: 'Spell of the Day',
     icon: '📜',
     summary: 'Pick one tool or spell from the tool list, and it becomes your task for the day.',
-    short: 'Short: TBD (placeholder: pick a tool)',
-    long: 'Long: TBD (placeholder: pick a tool)',
-    why: why('Pick one tool or spell from the tool list, and it becomes your task for the day.'),
+    versions: versions('TBD (placeholder: pick 1 tool)', 'TBD (placeholder: pick 1 tool)', 'pick 2 tools', 'pick 3 tools'),
+    more: more('Spell of the Day'),
   },
   starjar: {
     name: 'Star Jar',
     icon: '🌟',
     summary:
       'At the end of the day, focus on what went right so you feel good before bed. Each good moment of the day is a star you catch in a jar before bed.',
-    short: 'Short: TBD (placeholder: catch 1 star)',
-    long: 'Long: TBD (placeholder: catch 3 stars)',
-    why: why('Focus on what went right so you feel good before bed.'),
+    versions: versions('TBD (placeholder: catch 1 star)', 'TBD (placeholder: catch 3 stars)', 'catch 5 stars', 'catch 7 stars'),
+    more: more('Star Jar'),
   },
 };
 
@@ -134,6 +131,7 @@ export const rewards: Skin['rewards'] = {
 const tool = (n: number, icon: string) => ({
   name: `Tool ${n} (${PH})`,
   description: `${PH}: a tool from Katja's Inner OS Toolbox goes here (TBD).`,
+  howTo: `${PH}: how-to steps for this tool go here (TBD: Katja writes them).`,
   icon,
 });
 

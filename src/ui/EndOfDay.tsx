@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { STEP_IDS, dayJoules, endDay, joulesForLevel, openChest, openEnvelope, stepsDone, type Chest, type Envelope } from '../core';
-import { Gauge } from './common';
+import { Backdrop, Gauge } from './common';
 import { useGame } from './store';
 
 export function EndOfDay({ onClose }: { onClose: () => void }) {
@@ -32,6 +32,7 @@ export function EndOfDay({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="sheet eod" role="dialog" aria-label={L.eodTitle}>
+      <Backdrop />
       <div className="sheet-head">
         <button className="back" onClick={onClose} aria-label={L.close}>‹ {L.close}</button>
         <h2 className="grow">{L.eodTitle}</h2>

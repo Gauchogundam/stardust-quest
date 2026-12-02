@@ -1,6 +1,7 @@
 // Plain SVG/CSS placeholder visuals for the magic skin.
 // Obvious stand-ins: replace each component with Katja's own art (an <img> works fine).
 import type { CSSProperties } from 'react';
+import type { ThemeMode } from '../../core/types';
 
 const fade = (on: boolean): CSSProperties => ({ opacity: on ? 1 : 0, transition: 'opacity .35s ease' });
 
@@ -88,8 +89,8 @@ export function Jar({ count }: { count: number }) {
   return (
     <svg viewBox="0 0 200 250" className="visual visual-jar" role="img" aria-label={`Star jar with ${count} stars`}>
       <rect x="62" y="14" width="76" height="20" rx="6" fill="#b78ced" />
-      <path d="M68 34 L132 34 L132 52 Q166 66 166 100 L166 218 Q166 238 146 238 L54 238 Q34 238 34 218 L34 100 Q34 66 68 52 Z" fill="rgba(255,255,255,0.10)" stroke="rgba(255,255,255,0.55)" strokeWidth="3" />
-      <path d="M48 104 Q48 80 70 70" stroke="rgba(255,255,255,0.5)" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <path d="M68 34 L132 34 L132 52 Q166 66 166 100 L166 218 Q166 238 146 238 L54 238 Q34 238 34 218 L34 100 Q34 66 68 52 Z" fill="rgba(255,255,255,0.10)" style={{ stroke: 'var(--glass)' }} strokeWidth="3" />
+      <path d="M48 104 Q48 80 70 70" style={{ stroke: 'var(--glass)' }} strokeWidth="4" fill="none" strokeLinecap="round" />
       {stars}
     </svg>
   );
@@ -109,4 +110,102 @@ export function Wand({ charge }: { charge: number }) {
       </g>
     </svg>
   );
+}
+
+/** Small wand icon for the top of Today. Glows when the wand is fully charged (2x active). */
+export function WandBadge({ lit }: { lit: boolean }) {
+  return (
+    <svg viewBox="0 0 40 40" className={`wand-badge ${lit ? 'lit' : ''}`} role="img" aria-label={lit ? 'Wand charged' : 'Wand not charged'}>
+      <circle cx="29" cy="11" r="9" fill="#ffd36e" opacity={lit ? 0.35 : 0} />
+      <path d="M6 34 L25 15" stroke={lit ? '#7fd8ff' : '#9a93b5'} strokeWidth="4" strokeLinecap="round" />
+      <path d={starPath(29, 11, 8)} fill={lit ? '#ffd36e' : '#c9c3dc'} />
+    </svg>
+  );
+}
+
+const GOLD = '#e9b949';
+
+function NightScene() {
+  const stars: [number, number, number][] = [
+    [120, 40, 1.6], [170, 90, 1.2], [230, 30, 1.8], [300, 70, 1.3], [340, 150, 1.6], [90, 140, 1.2], [260, 130, 1.1],
+    [40, 230, 1.4], [350, 260, 1.2], [60, 420, 1.1], [330, 400, 1.5], [200, 210, 1], [30, 520, 1.2], [360, 560, 1.1],
+  ];
+  const arcs = (cx: number, cy: number, sx: number, sy: number) =>
+    [18, 30, 42].map((r) => (
+      <path key={r} d={`M ${cx + sx * r} ${cy} A ${r} ${r} 0 0 ${sx * sy > 0 ? 1 : 0} ${cx} ${cy + sy * r}`} />
+    ));
+  return (
+    <svg className="scene-svg" viewBox="0 0 390 844" preserveAspectRatio="xMidYMin slice" aria-hidden>
+      <defs>
+        <mask id="moon-cut">
+          <rect width="390" height="844" fill="#fff" />
+          <circle cx="203" cy="26" r="11.5" fill="#000" />
+        </mask>
+        <radialGradient id="moon-glow">
+          <stop offset="0%" stopColor="#f6dc9a" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#f6dc9a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      {stars.map(([x, y, r], i) => (
+        <circle key={i} cx={x} cy={y} r={r} fill="#f6e3a6" opacity={0.35 + (i % 4) * 0.15} />
+      ))}
+      <circle cx="196" cy="30" r="34" fill="url(#moon-glow)" />
+      <circle cx="196" cy="30" r="14" fill="#f6dc9a" mask="url(#moon-cut)" />
+      {/* gold line art: corner fans, side pillars, arch */}
+      <g fill="none" stroke={GOLD} strokeWidth="1.1" opacity="0.42">
+        {arcs(8, 8, 1, 1)}
+        {arcs(382, 8, -1, 1)}
+        <path d="M120 64 q75 -92 150 0" />
+        <path d="M138 64 q57 -70 114 0" />
+        <path d="M5 120 V760 M11 120 V760" />
+        <path d="M385 120 V760 M379 120 V760" />
+        <path d="M60 844 V760 Q60 690 195 690 Q330 690 330 760 V844" opacity="0.6" />
+        <path d="M80 844 V764 Q80 712 195 712 Q310 712 310 764 V844" opacity="0.5" />
+      </g>
+      <g fill={GOLD} opacity="0.5">
+        {[180, 300, 420, 540, 660].map((y) => (
+          <g key={y}>
+            <path d={`M8 ${y - 5} l3 5 l-3 5 l-3 -5 z`} />
+            <path d={`M382 ${y - 5} l3 5 l-3 5 l-3 -5 z`} />
+          </g>
+        ))}
+        
+      </g>
+    </svg>
+  );
+}
+
+function DayScene() {
+  const rays = Array.from({ length: 14 }, (_, i) => i * (360 / 14));
+  const cloud = (x: number, y: number, s: number, o: number) => (
+    <g transform={`translate(${x} ${y}) scale(${s})`} opacity={o} fill="#ffffff">
+      <ellipse cx="0" cy="0" rx="34" ry="14" />
+      <ellipse cx="-18" cy="-8" rx="18" ry="14" />
+      <ellipse cx="12" cy="-12" rx="22" ry="16" />
+    </g>
+  );
+  return (
+    <svg className="scene-svg" viewBox="0 0 390 844" preserveAspectRatio="xMidYMin slice" aria-hidden>
+      <circle cx="196" cy="34" r="96" fill="#ffe27a" opacity="0.26" />
+      <g transform="translate(196 34)" stroke="#ffc83d" strokeWidth="3" strokeLinecap="round" opacity="0.95">
+        {rays.map((a) => (
+          <line key={a} x1="22" y1="0" x2="34" y2="0" transform={`rotate(${a})`} />
+        ))}
+      </g>
+      <circle cx="196" cy="34" r="17" fill="#ffd34d" />
+      <circle cx="196" cy="34" r="17" fill="none" stroke="#ffb31a" strokeWidth="1.5" opacity="0.6" />
+      {cloud(70, 110, 0.9, 0.9)}
+      {cloud(330, 150, 0.8, 0.85)}
+      {cloud(120, 250, 0.8, 0.55)}
+      {cloud(320, 430, 0.9, 0.5)}
+      {cloud(70, 620, 0.7, 0.4)}
+      <path d="M0 800 Q100 740 200 790 T390 770 V844 H0 Z" fill="#bfe8b0" opacity="0.55" />
+      <path d="M0 830 Q120 790 230 825 T390 810 V844 H0 Z" fill="#9fd89a" opacity="0.55" />
+    </svg>
+  );
+}
+
+/** Backdrop behind every screen: sun scene by day, moon and gold line art by night. */
+export function Scene({ mode }: { mode: ThemeMode }) {
+  return <div className={`scene scene-${mode}`}>{mode === 'night' ? <NightScene /> : <DayScene />}</div>;
 }

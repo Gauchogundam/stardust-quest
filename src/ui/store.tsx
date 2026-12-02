@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { createInitialState, resetAll, rollover, type GameState } from '../core';
+import { createInitialState, resetAll, resolveThemeMode, rollover, type GameState, type ThemeMode } from '../core';
 import type { StorageAdapter } from '../storage';
 import { getSkin, type Skin } from '../skins';
 
@@ -10,6 +10,8 @@ interface Ctx {
   /** run a pure core function on the state */
   apply: (fn: Update) => void;
   skin: Skin;
+  /** current look (day or night), from the clock or the tester override */
+  mode: ThemeMode;
   resetData: () => void;
   forceNewDay: () => void;
 }
@@ -67,12 +69,21 @@ export function GameProvider({ storage, children }: { storage: StorageAdapter; c
 
   const skin = getSkin(state?.settings.skinId ?? 'magic');
 
-  // Apply the skin's theme variables to the page.
+  // Local hour, refreshed every minute, drives the automatic day/night look.
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const id = setInterval(() => setHour(new Date().getHours()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  const mode = resolveThemeMode(hour, state?.settings.themeOverride ?? 'auto');
+
+  // Apply the skin's variables for the current look to the page.
   useEffect(() => {
     const root = document.documentElement;
-    for (const [k, v] of Object.entries(skin.theme)) root.style.setProperty(k, v);
+    for (const [k, v] of Object.entries(skin.themes[mode])) root.style.setProperty(k, v);
+    root.dataset.theme = mode;
     document.title = skin.labels.appName;
-  }, [skin]);
+  }, [skin, mode]);
 
   const apply = useCallback((fn: Update) => dispatch(fn), []);
   const resetData = useCallback(() => {
@@ -81,8 +92,8 @@ export function GameProvider({ storage, children }: { storage: StorageAdapter; c
   const forceNewDay = useCallback(() => dispatch((s) => rollover(s, todayDate(), true)), []);
 
   const value = useMemo(
-    () => (state ? { state, apply, skin, resetData, forceNewDay } : null),
-    [state, apply, skin, resetData, forceNewDay],
+    () => (state ? { state, apply, skin, mode, resetData, forceNewDay } : null),
+    [state, apply, skin, mode, resetData, forceNewDay],
   );
   if (!ready || !value) return <div className="loading">✨</div>;
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

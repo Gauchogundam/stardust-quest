@@ -1,0 +1,45 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createInitialState } from '../core';
+import { LocalStorageAdapter } from './index';
+
+const mem = new Map<string, string>();
+beforeEach(() => {
+  mem.clear();
+  (globalThis as unknown as { localStorage: Storage }).localStorage = {
+    getItem: (k: string) => mem.get(k) ?? null,
+    setItem: (k: string, v: string) => void mem.set(k, v),
+    removeItem: (k: string) => void mem.delete(k),
+  } as Storage;
+});
+afterEach(() => {
+  delete (globalThis as { localStorage?: Storage }).localStorage;
+});
+
+describe('LocalStorageAdapter', () => {
+  it('round-trips state and clears', async () => {
+    const a = new LocalStorageAdapter('k');
+    const s = createInitialState('2026-12-01');
+    await a.save({ ...s, level: 3 });
+    expect((await a.load())?.level).toBe(3);
+    await a.clear();
+    expect(await a.load()).toBeNull();
+  });
+  it('returns null for junk', async () => {
+    mem.set('k', '{not json');
+    expect(await new LocalStorageAdapter('k').load()).toBeNull();
+  });
+  it('migrates a save from the first test build (single spellToolId, no added tools, no theme setting)', async () => {
+    const s = createInitialState('2026-12-01');
+    const old = JSON.parse(JSON.stringify(s));
+    delete old.day.spellToolIds;
+    delete old.day.addedTools;
+    old.day.spellToolId = 'tool2';
+    delete old.settings.themeOverride;
+    mem.set('k', JSON.stringify(old));
+    const loaded = await new LocalStorageAdapter('k').load();
+    expect(loaded?.day.spellToolIds).toEqual(['tool2']);
+    expect(loaded?.day.addedTools).toEqual([]);
+    expect(loaded?.settings.themeOverride).toBe('auto');
+    expect((loaded?.day as unknown as Record<string, unknown>).spellToolId).toBeUndefined();
+  });
+});

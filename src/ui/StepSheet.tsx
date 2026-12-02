@@ -1,45 +1,74 @@
 import { useEffect, useState } from 'react';
 import {
-  MOVEMENT_MOVE_COUNT, STARDUST_MAX, STEP_RULES, addStar, addTimedProgress, canAfford, canComplete, chooseSpell,
-  completeStep, dayMultiplier, selectVersion, setStepData, startStep, stepBaseJoules, stepCost, stepTarget, starsToday,
-  updateSettings, parseMusicLink, type StepId, type Version,
+  MOVEMENT_MOVE_COUNT, STAR_NOTE_MAX, STARDUST_MAX, STEP_RULES, VERSIONS, addStar, addTimedProgress, canAfford, canComplete,
+  completeStep, dayMultiplier, isVersionUnlocked, selectVersion, setStepData, startStep, stepBaseJoules, stepCost, stepTarget,
+  starsToday, updateSettings, parseMusicLink, SPELL_MAX_TOOLS, type StepId,
 } from '../core';
-import { InfoButton, Meter, Segmented, mmss, round, useTicker } from './common';
+import { Backdrop, Meter, StardustMini, mmss, round, useTicker } from './common';
+import { YouTubePlayer } from './MusicPlayer';
 import { useGame } from './store';
 
-export function StepSheet({ id, onClose }: { id: StepId; onClose: () => void }) {
+export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: () => void; onPickTools: () => void }) {
   const { state: s, skin, apply } = useGame();
   const L = skin.labels;
   const copy = skin.steps[id];
   const st = s.day.steps[id];
   const cost = stepCost(id);
   const afford = canAfford(s, cost);
+  const [more, setMore] = useState(false);
 
   return (
     <div className="sheet" role="dialog" aria-label={copy.name}>
+      <Backdrop />
       <div className="sheet-head">
         <button className="back" onClick={onClose} aria-label={L.close}>‹ {L.close}</button>
-        <InfoButton label={`${L.infoLabel}: ${copy.name}`} title={L.whyTitle} text={copy.why} icon={skin.icons.info} />
+        <StardustMini />
       </div>
       <div className="sheet-body">
         <div className="sheet-title">
           <span className="big-icon" aria-hidden>{copy.icon}</span>
           <h1>{copy.name}</h1>
           <p className="muted">{copy.summary}</p>
+          <button className="btn small more-btn" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+            {more ? L.lessButton : L.moreButton} {more ? '▴' : '▾'}
+          </button>
         </div>
+        {more && (
+          <div className="card more" role="region" aria-label={L.moreButton}>
+            <h2>{L.scienceTitle}</h2>
+            <p className="small">{copy.more.science}</p>
+            <h2>{L.energeticTitle}</h2>
+            <p className="small">{copy.more.energetic}</p>
+          </div>
+        )}
+
+        {id === 'spell' && <SpellBody onPickTools={onPickTools} />}
 
         <div className="card">
           <h2>{L.chooseVersion}</h2>
-          <Segmented<Version>
-            value={st.version}
-            disabled={st.status !== 'idle' || s.day.ended}
-            onChange={(v) => apply((x) => selectVersion(x, id, v))}
-            options={[
-              { id: 'short', label: L.versionShort },
-              { id: 'long', label: L.versionLong },
-            ]}
-          />
-          <p className="small">{st.version === 'short' ? copy.short : copy.long}</p>
+          <div className="versions" role="radiogroup" aria-label={L.chooseVersion}>
+            {VERSIONS.map((v) => {
+              const unlocked = isVersionUnlocked(s.level, v.id);
+              const selected = st.version === v.id;
+              return (
+                <button
+                  key={v.id}
+                  role="radio"
+                  aria-checked={selected}
+                  className={`version ${selected ? 'on' : ''} ${unlocked ? '' : 'locked'}`}
+                  disabled={!unlocked || (st.status !== 'idle' && !selected) || s.day.ended}
+                  onClick={() => apply((x) => selectVersion(x, id, v.id))}
+                >
+                  <span className="version-mark" aria-hidden>{unlocked ? (selected ? '●' : '○') : skin.icons.locked}</span>
+                  <span className="version-text">
+                    <strong>{L.versionName(v.id)}</strong>
+                    <span className="small">{copy.versions[v.id]}</span>
+                    {!unlocked && <em className="small">{L.versionUnlocksAt(v.unlockLevel)}</em>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
           {st.status !== 'idle' && <p className="muted small">{L.versionLocked}</p>}
         </div>
 
@@ -52,7 +81,7 @@ export function StepSheet({ id, onClose }: { id: StepId; onClose: () => void }) 
           </div>
         )}
 
-        {st.status !== 'idle' && <Body id={id} />}
+        {st.status !== 'idle' && id !== 'spell' && <Body id={id} />}
 
         {st.status === 'done' && (
           <div className="card success">
@@ -77,7 +106,7 @@ function Body({ id }: { id: StepId }) {
     case 'elixir': return <ElixirBody />;
     case 'movement': return <MovementBody />;
     case 'transformation': return <TransformationBody />;
-    case 'spell': return <SpellBody />;
+    case 'spell': return null;
     case 'starjar': return <StarJarBody />;
   }
 }
@@ -144,26 +173,32 @@ function MomentumBody() {
     <>
       <div className="card">
         <h2>{skin.icons.wand} {L.musicTitle}</h2>
+        <p className="muted small">{L.musicYoutubeHint}</p>
         <div className="row">
           <input className="input grow" value={draft} placeholder={L.musicPlaceholder} aria-label={L.musicPlaceholder} onChange={(e) => { setDraft(e.target.value); setError(false); }} onKeyDown={(e) => e.key === 'Enter' && save()} />
-          <button className="btn small" onClick={save}>{L.musicSave}</button>
+          <button className="btn small" onClick={save}>{L.musicUse}</button>
         </div>
         {error && <p className="warn small">{L.musicInvalid}</p>}
-        {embed.kind === 'invalid' ? (
-          <p className="muted small">{L.musicNone}</p>
-        ) : (
+        {embed.kind === 'invalid' && <p className="muted small">{L.musicNone}</p>}
+        {embed.kind === 'youtube' && (
+          <YouTubePlayer videoId={embed.videoId} playlistId={embed.playlistId} fallbackSrc={embed.src} errorText={L.musicEmbedError} stop={t.status === 'done'} />
+        )}
+        {embed.kind === 'spotify' && (
           <>
             <iframe
-              className={`embed ${embed.kind}`}
+              className="embed spotify"
               title="Music player"
               src={embed.src}
-              height={embed.kind === 'spotify' ? 152 : 200}
+              height={152}
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
               loading="lazy"
               referrerPolicy="strict-origin-when-cross-origin"
             />
-            <button className="link small" onClick={() => { setDraft(''); apply((x) => updateSettings(x, { musicUrl: '' })); }}>{L.musicClear}</button>
+            <p className="small spotify-note">{L.spotifyNote}</p>
           </>
+        )}
+        {embed.kind !== 'invalid' && (
+          <button className="link small" onClick={() => { setDraft(''); apply((x) => updateSettings(x, { musicUrl: '' })); }}>{L.musicClear}</button>
         )}
       </div>
       <div className="card center">
@@ -204,7 +239,7 @@ function ElixirBody() {
   return (
     <div className="card">
       <label className="check"><input type="checkbox" disabled={off} checked={st.data.water === true} onChange={(e) => set('water')(e.target.checked)} /><span>💧 {L.waterLabel}</span></label>
-      {st.version === 'long' && <label className="check"><input type="checkbox" disabled={off} checked={st.data.food === true} onChange={(e) => set('food')(e.target.checked)} /><span>🍎 {L.foodLabel}</span></label>}
+      {stepTarget(s, 'elixir') >= 2 && <label className="check"><input type="checkbox" disabled={off} checked={st.data.food === true} onChange={(e) => set('food')(e.target.checked)} /><span>🍎 {L.foodLabel}</span></label>}
     </div>
   );
 }
@@ -234,7 +269,7 @@ function TransformationBody() {
         <span>{L.feelLabel}</span>
         <input className="input" disabled={off} value={String(st.data.feel ?? '')} placeholder={L.feelPlaceholder} onChange={(e) => apply((x) => setStepData(x, 'transformation', 'feel', e.target.value))} />
       </label>
-      {st.version === 'long' && (
+      {stepTarget(s, 'transformation') >= 2 && (
         <label className="field">
           <span>{L.outfitLabel}</span>
           <input className="input" disabled={off} value={String(st.data.outfit ?? '')} placeholder={L.outfitPlaceholder} onChange={(e) => apply((x) => setStepData(x, 'transformation', 'outfit', e.target.value))} />
@@ -244,27 +279,24 @@ function TransformationBody() {
   );
 }
 
-function SpellBody() {
-  const { state: s, skin, apply } = useGame();
+function SpellBody({ onPickTools }: { onPickTools: () => void }) {
+  const { state: s, skin } = useGame();
   const L = skin.labels;
-  const off = s.day.steps.spell.status === 'done';
-  const unlocked = Object.entries(s.tools).filter(([, t]) => t.unlocked);
-  const chosen = s.day.spellToolId;
+  const off = s.day.steps.spell.status === 'done' || s.day.ended;
+  const chosen = s.day.spellToolIds;
   return (
     <div className="card">
-      <h2>{L.spellPick}</h2>
-      <div className="chips">
-        {unlocked.map(([tid, t]) => (
-          <button key={tid} disabled={off} className={`chip ${chosen === tid ? 'on' : ''}`} onClick={() => apply((x) => chooseSpell(x, tid))}>
-            {skin.tools[tid].icon} {skin.tools[tid].name}{t.starred ? ` ${skin.icons.starTool}` : ''}
-          </button>
+      <h2>{L.spellChosenTitle} ({chosen.length}/{SPELL_MAX_TOOLS})</h2>
+      {chosen.length === 0 && <p className="muted small">{L.spellNone}</p>}
+      <ul className="chosen-tools">
+        {chosen.map((tid) => (
+          <li key={tid}>
+            <span className="step-icon" aria-hidden>{skin.tools[tid].icon}</span>
+            <span className="grow">{skin.tools[tid].name}</span>
+          </li>
         ))}
-      </div>
-      {chosen ? (
-        <p className="spell-today"><strong>{L.spellToday}:</strong> {skin.tools[chosen].icon} {skin.tools[chosen].name}</p>
-      ) : (
-        <p className="muted small">{L.spellEmpty}</p>
-      )}
+      </ul>
+      {!off && <button className="btn" onClick={onPickTools}>{skin.icons.toolbox} {L.spellAddEdit}</button>}
     </div>
   );
 }
@@ -279,9 +311,21 @@ export function AddStarForm() {
     setText('');
   };
   return (
-    <div className="row">
-      <input className="input grow" value={text} maxLength={140} placeholder={L.starPlaceholder} aria-label={L.starPlaceholder} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && submit()} />
-      <button className="btn small" onClick={submit}>{skin.icons.star} {L.starCatch}</button>
+    <div className="star-form">
+      <textarea
+        className="input textarea"
+        rows={4}
+        value={text}
+        maxLength={STAR_NOTE_MAX}
+        placeholder={L.starPlaceholder}
+        aria-label={L.starPlaceholder}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && submit()}
+      />
+      <div className="row">
+        <span className="muted small grow">{text.length} / {STAR_NOTE_MAX}</span>
+        <button className="btn small" onClick={submit}>{skin.icons.star} {L.starCatch}</button>
+      </div>
     </div>
   );
 }
