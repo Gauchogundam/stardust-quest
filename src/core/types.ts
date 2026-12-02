@@ -1,0 +1,128 @@
+// UI-free game types. Nothing in src/core may import React, the DOM or a skin.
+
+export const STEP_IDS = [
+  'meditate',
+  'momentum',
+  'elixir',
+  'movement',
+  'transformation',
+  'spell',
+  'starjar',
+] as const;
+export type StepId = (typeof STEP_IDS)[number];
+
+export type Version = 'short' | 'long';
+export type StepStatus = 'idle' | 'started' | 'done';
+
+export type StepData = Record<string, string | number | boolean>;
+
+export interface StepState {
+  version: Version;
+  status: StepStatus;
+  /** seconds for timed steps (meditate = seconds meditated, momentum = wand charge seconds) */
+  progress: number;
+  data: StepData;
+}
+
+export interface DayState {
+  /** local date 'YYYY-MM-DD', or 'YYYY-MM-DD~n' for tester-forced extra days */
+  dayKey: string;
+  steps: Record<StepId, StepState>;
+  /** today's stardust meter (the day's energy), 0..stardustMax */
+  stardust: number;
+  spellToolId: string | null;
+  toolsDone: string[];
+  ended: boolean;
+}
+
+/** The 10 level-up reward types from the spec, in the spec's order. */
+export const REWARD_TYPES = [
+  'tool', // 1 Mystery tool envelope
+  'ability', // 2 New ability
+  'quest', // 3 Side quest card (real life)
+  'portal', // 4 Portal pages
+  'mail', // 5 Monchii Mail drop (real life)
+  'sendSpell', // 6 Send a spell (real life)
+  'jackpot', // 7 Joules jackpot
+  'persona', // 8 Persona chapter
+  'song', // 9 A song or rampage made for you
+  'guild', // 10 Guild door (real life, community)
+] as const;
+export type RewardType = (typeof REWARD_TYPES)[number];
+
+/** Small reward: end-of-day joules arrive in an envelope the user taps open. */
+export interface Envelope {
+  id: string;
+  dayKey: string;
+  base: number;
+  multiplier: number;
+  joules: number;
+  opened: boolean;
+  /** filled in when opened, so the UI can animate the gauge */
+  result?: {
+    levelBefore: number;
+    joulesBefore: number;
+    levelAfter: number;
+    joulesAfter: number;
+    chestIds: string[];
+  };
+}
+
+/** Big reward: a chest for each level gained, tapped open. */
+export interface Chest {
+  id: string;
+  level: number;
+  rewardType: RewardType;
+  opened: boolean;
+  /** set when a 'tool' chest unlocks a new Toolbox tool */
+  unlockedToolId?: string;
+}
+
+export interface ToolState {
+  unlocked: boolean;
+  pinned: boolean;
+  starred: boolean;
+  sectionId: string | null;
+}
+
+export interface Section {
+  id: string;
+  name: string;
+}
+
+export interface Star {
+  id: string;
+  dayKey: string;
+  text: string;
+}
+
+export interface Settings {
+  skinId: string;
+  /** tester: 1 real second = 60 timer seconds */
+  fastTimers: boolean;
+  /** tester: steps never block on missing stardust */
+  ignoreStardustCost: boolean;
+  /** HOOK for later: combined Momentum + Movement mode. Not built; always false in v1. */
+  combineMomentumMovement: boolean;
+  /** user's own YouTube/Spotify link for the Momentum step */
+  musicUrl: string;
+}
+
+export interface GameState {
+  version: 1;
+  day: DayState;
+  dayCount: number;
+  level: number;
+  /** joules collected towards the current level */
+  levelJoules: number;
+  totalJoules: number;
+  lifetime: { stardustEarned: number; stardustSpent: number };
+  envelopes: Envelope[];
+  chests: Chest[];
+  rewardHistory: RewardType[];
+  tools: Record<string, ToolState>;
+  sections: Section[];
+  stars: Star[];
+  settings: Settings;
+  nextId: number;
+}

@@ -1,0 +1,376 @@
+// Game rules as pure functions: (state, ...args) => new state. No UI, no storage, no clock.
+// Callers pass the date / random source in, which keeps everything unit-testable.
+import {
+  MOVEMENT_MOVE_COUNT,
+  REWARD_VARIETY_WINDOW,
+  STARDUST_MAX,
+  STARDUST_PER_SECOND,
+  STARTING_UNLOCKED_TOOLS,
+  STEP_RULES,
+  TOOL_COST,
+  TOOL_IDS,
+  TOOL_JOULES,
+  WAND_MULTIPLIER,
+  joulesForLevel,
+} from './rules';
+import {
+  REWARD_TYPES,
+  STEP_IDS,
+  type Chest,
+  type DayState,
+  type Envelope,
+  type GameState,
+  type RewardType,
+  type Settings,
+  type StepId,
+  type StepState,
+  type Version,
+} from './types';
+
+export type Rng = () => number;
+
+// ---------- creation / day handling ----------
+
+function newStep(): StepState {
+  return { version: 'short', status: 'idle', progress: 0, data: {} };
+}
+
+export function newDay(dayKey: string): DayState {
+  const steps = {} as Record<StepId, StepState>;
+  for (const id of STEP_IDS) steps[id] = newStep();
+  return { dayKey, steps, stardust: 0, spellToolId: null, toolsDone: [], ended: false };
+}
+
+export const defaultSettings: Settings = {
+  skinId: 'magic',
+  fastTimers: false,
+  ignoreStardustCost: false,
+  combineMomentumMovement: false,
+  musicUrl: '',
+};
+
+export function createInitialState(todayDate: string): GameState {
+  const tools: GameState['tools'] = {};
+  TOOL_IDS.forEach((id, i) => {
+    tools[id] = { unlocked: i < STARTING_UNLOCKED_TOOLS, pinned: false, starred: false, sectionId: null };
+  });
+  return {
+    version: 1,
+    day: newDay(todayDate),
+    dayCount: 0,
+    level: 1,
+    levelJoules: 0,
+    totalJoules: 0,
+    lifetime: { stardustEarned: 0, stardustSpent: 0 },
+    envelopes: [],
+    chests: [],
+    rewardHistory: [],
+    tools,
+    sections: [],
+    stars: [],
+    settings: { ...defaultSettings },
+    nextId: 1,
+  };
+}
+
+function genId(s: GameState, prefix: string): [GameState, string] {
+  return [{ ...s, nextId: s.nextId + 1 }, `${prefix}${s.nextId}`];
+}
+
+const datePart = (key: string) => key.split('~')[0];
+
+/**
+ * Start a new day if the date changed (or `force` for the tester button).
+ * A day left un-ended is closed automatically and its joules wait in an envelope.
+ */
+export function rollover(s: GameState, todayDate: string, force = false): GameState {
+  if (!force && datePart(s.day.dayKey) === todayDate) return s;
+  let next = s.day.ended ? s : endDay(s);
+  const dayCount = next.dayCount + 1;
+  const key = force ? `${todayDate}~${dayCount}` : todayDate;
+  next = { ...next, dayCount, day: newDay(key) };
+  return next;
+}
+
+// ---------- costs / helpers ----------
+
+export const stepCost = (id: StepId) => STEP_RULES[id].cost;
+export const stepTarget = (s: GameState, id: StepId) => STEP_RULES[id].target[s.day.steps[id].version];
+export const stepBaseJoules = (s: GameState, id: StepId) => STEP_RULES[id].joules[s.day.steps[id].version];
+
+export function canAfford(s: GameState, cost: number): boolean {
+  return s.settings.ignoreStardustCost || s.day.stardust >= cost;
+}
+
+function spend(s: GameState, cost: number): GameState {
+  const paid = Math.min(cost, s.day.stardust);
+  return {
+    ...s,
+    day: { ...s.day, stardust: s.day.stardust - paid },
+    lifetime: { ...s.lifetime, stardustSpent: s.lifetime.stardustSpent + paid },
+  };
+}
+
+function patchStep(s: GameState, id: StepId, patch: Partial<StepState>): GameState {
+  return { ...s, day: { ...s.day, steps: { ...s.day.steps, [id]: { ...s.day.steps[id], ...patch } } } };
+}
+
+const locked = (s: GameState) => s.day.ended;
+
+export const starsToday = (s: GameState) => s.stars.filter((x) => x.dayKey === s.day.dayKey).length;
+
+export function stepsDone(s: GameState): number {
+  return STEP_IDS.filter((id) => s.day.steps[id].status === 'done').length;
+}
+
+// ---------- steps ----------
+
+export function selectVersion(s: GameState, id: StepId, version: Version): GameState {
+  if (locked(s) || s.day.steps[id].status !== 'idle') return s; // locked once begun
+  return patchStep(s, id, { version });
+}
+
+export function canStart(s: GameState, id: StepId): boolean {
+  return !locked(s) && s.day.steps[id].status === 'idle' && canAfford(s, stepCost(id));
+}
+
+export function startStep(s: GameState, id: StepId): GameState {
+  if (!canStart(s, id)) return s;
+  return patchStep(spend(s, stepCost(id)), id, { status: 'started' });
+}
+
+/** Add timed progress (Meditate: seconds meditated, Momentum: wand charge seconds). */
+export function addTimedProgress(s: GameState, id: 'meditate' | 'momentum', seconds: number): GameState {
+  const step = s.day.steps[id];
+  if (locked(s) || step.status !== 'started' || seconds <= 0) return s;
+  const target = stepTarget(s, id);
+  const add = Math.min(seconds, target - step.progress);
+  const progress = step.progress + add;
+  let next = patchStep(s, id, { progress, status: progress >= target ? 'done' : 'started' });
+  if (id === 'meditate') {
+    // Stardust fills the day's energy meter; 15 min = full bar. Partial minutes = partial bar.
+    const room = STARDUST_MAX - next.day.stardust;
+    const gain = Math.min(room, add * STARDUST_PER_SECOND);
+    next = {
+      ...next,
+      day: { ...next.day, stardust: next.day.stardust + gain },
+      lifetime: { ...next.lifetime, stardustEarned: next.lifetime.stardustEarned + gain },
+    };
+  }
+  return next;
+}
+
+export function setStepData(s: GameState, id: StepId, key: string, value: string | number | boolean): GameState {
+  if (locked(s) || s.day.steps[id].status === 'done') return s;
+  return patchStep(s, id, { data: { ...s.day.steps[id].data, [key]: value } });
+}
+
+export function movementDone(s: GameState): number {
+  const d = s.day.steps.movement.data;
+  let n = 0;
+  for (let i = 0; i < MOVEMENT_MOVE_COUNT; i++) if (d[`m${i}`] === true) n++;
+  return n;
+}
+
+const filled = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
+
+/** Progress towards a step's goal in its own units, 0..target. */
+export function stepProgressUnits(s: GameState, id: StepId): number {
+  const st = s.day.steps[id];
+  switch (id) {
+    case 'meditate':
+    case 'momentum':
+      return st.progress;
+    case 'elixir':
+      return (st.data.water === true ? 1 : 0) + (st.version === 'long' && st.data.food === true ? 1 : 0);
+    case 'movement':
+      return movementDone(s);
+    case 'transformation':
+      return (filled(st.data.feel) ? 1 : 0) + (st.version === 'long' && filled(st.data.outfit) ? 1 : 0);
+    case 'spell':
+      return s.day.spellToolId ? 1 : 0;
+    case 'starjar':
+      return starsToday(s);
+  }
+}
+
+export function canComplete(s: GameState, id: StepId): boolean {
+  if (locked(s) || s.day.steps[id].status !== 'started') return false;
+  if (id === 'meditate' || id === 'momentum') return false; // these finish by themselves
+  return stepProgressUnits(s, id) >= stepTarget(s, id);
+}
+
+export function completeStep(s: GameState, id: StepId): GameState {
+  if (!canComplete(s, id)) return s;
+  return patchStep(s, id, { status: 'done' });
+}
+
+export function chooseSpell(s: GameState, toolId: string): GameState {
+  const t = s.tools[toolId];
+  if (locked(s) || !t || !t.unlocked || s.day.steps.spell.status === 'done') return s;
+  return { ...s, day: { ...s.day, spellToolId: toolId } };
+}
+
+export function addStar(s: GameState, text: string): GameState {
+  const clean = text.trim().slice(0, 140);
+  if (!clean) return s;
+  const [n, id] = genId(s, 'star');
+  return { ...n, stars: [{ id, dayKey: n.day.dayKey, text: clean }, ...n.stars] };
+}
+
+// ---------- wand / multiplier / joules ----------
+
+export const wandCharged = (s: GameState) => s.day.steps.momentum.status === 'done';
+export const dayMultiplier = (s: GameState) => (wandCharged(s) ? WAND_MULTIPLIER : 1);
+
+export function dayJoules(s: GameState): { base: number; multiplier: number; total: number } {
+  let base = 0;
+  for (const id of STEP_IDS) if (s.day.steps[id].status === 'done') base += stepBaseJoules(s, id);
+  base += s.day.toolsDone.length * TOOL_JOULES;
+  const multiplier = dayMultiplier(s);
+  return { base, multiplier, total: base * multiplier };
+}
+
+// ---------- toolbox ----------
+
+export function pinTool(s: GameState, toolId: string, pinned: boolean): GameState {
+  const t = s.tools[toolId];
+  if (!t || !t.unlocked) return s;
+  return { ...s, tools: { ...s.tools, [toolId]: { ...t, pinned } } };
+}
+
+export function starTool(s: GameState, toolId: string, starred: boolean): GameState {
+  const t = s.tools[toolId];
+  if (!t || !t.unlocked) return s;
+  return { ...s, tools: { ...s.tools, [toolId]: { ...t, starred } } };
+}
+
+export function canCompleteTool(s: GameState, toolId: string): boolean {
+  const t = s.tools[toolId];
+  return !!t && t.unlocked && t.pinned && !locked(s) && !s.day.toolsDone.includes(toolId) && canAfford(s, TOOL_COST);
+}
+
+export function completeTool(s: GameState, toolId: string): GameState {
+  if (!canCompleteTool(s, toolId)) return s;
+  const paid = spend(s, TOOL_COST);
+  return { ...paid, day: { ...paid.day, toolsDone: [...paid.day.toolsDone, toolId] } };
+}
+
+export function createSection(s: GameState, name: string): GameState {
+  const clean = name.trim().slice(0, 30);
+  if (!clean) return s;
+  const [n, id] = genId(s, 'sec');
+  return { ...n, sections: [...n.sections, { id, name: clean }] };
+}
+
+export function renameSection(s: GameState, sectionId: string, name: string): GameState {
+  const clean = name.trim().slice(0, 30);
+  if (!clean) return s;
+  return { ...s, sections: s.sections.map((x) => (x.id === sectionId ? { ...x, name: clean } : x)) };
+}
+
+/** Deleting a section sends its tools back to 'unsorted'. */
+export function deleteSection(s: GameState, sectionId: string): GameState {
+  const tools = { ...s.tools };
+  for (const [id, t] of Object.entries(tools)) if (t.sectionId === sectionId) tools[id] = { ...t, sectionId: null };
+  return { ...s, tools, sections: s.sections.filter((x) => x.id !== sectionId) };
+}
+
+export function moveTool(s: GameState, toolId: string, sectionId: string | null): GameState {
+  const t = s.tools[toolId];
+  if (!t || (sectionId !== null && !s.sections.some((x) => x.id === sectionId))) return s;
+  return { ...s, tools: { ...s.tools, [toolId]: { ...t, sectionId } } };
+}
+
+// ---------- end of day, levels, rewards ----------
+
+/**
+ * Pick a reward type. Never the same as the previous one; also prefers types not seen
+ * in the last few rewards, so the rotation feels varied.
+ */
+export function pickRewardType(history: RewardType[], rng: Rng = Math.random): RewardType {
+  const last = history[history.length - 1];
+  const recent = history.slice(-REWARD_VARIETY_WINDOW);
+  let pool = REWARD_TYPES.filter((t) => t !== last && !recent.includes(t));
+  if (pool.length === 0) pool = REWARD_TYPES.filter((t) => t !== last);
+  return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
+}
+
+/** End my day: freezes the day and seals today's joules in an envelope (opened by the user). */
+export function endDay(s: GameState): GameState {
+  if (s.day.ended) return s;
+  const { base, multiplier, total } = dayJoules(s);
+  const [n, id] = genId(s, 'env');
+  const envelope: Envelope = { id, dayKey: s.day.dayKey, base, multiplier, joules: total, opened: false };
+  return { ...n, day: { ...n.day, ended: true }, envelopes: [...n.envelopes, envelope] };
+}
+
+/** Open an envelope: collect its joules, fill the level gauge, and create a chest per level gained. */
+export function openEnvelope(s: GameState, envelopeId: string, rng: Rng = Math.random): GameState {
+  const env = s.envelopes.find((e) => e.id === envelopeId);
+  if (!env || env.opened) return s;
+  let state = s;
+  let level = s.level;
+  let into = s.levelJoules + env.joules;
+  const chestIds: string[] = [];
+  const chests: Chest[] = [...s.chests];
+  const history = [...s.rewardHistory];
+  while (into >= joulesForLevel(level)) {
+    into -= joulesForLevel(level);
+    level += 1;
+    const [n, id] = genId(state, 'chest');
+    state = n;
+    const rewardType = pickRewardType(history, rng);
+    history.push(rewardType);
+    chests.push({ id, level, rewardType, opened: false });
+    chestIds.push(id);
+  }
+  const result = {
+    levelBefore: s.level,
+    joulesBefore: s.levelJoules,
+    levelAfter: level,
+    joulesAfter: into,
+    chestIds,
+  };
+  return {
+    ...state,
+    level,
+    levelJoules: into,
+    totalJoules: s.totalJoules + env.joules,
+    chests,
+    rewardHistory: history,
+    envelopes: s.envelopes.map((e) => (e.id === envelopeId ? { ...e, opened: true, result } : e)),
+  };
+}
+
+/** Open a chest. A 'tool' reward unlocks the next locked Toolbox tool. Other types are placeholders. */
+export function openChest(s: GameState, chestId: string): GameState {
+  const chest = s.chests.find((c) => c.id === chestId);
+  if (!chest || chest.opened) return s;
+  let tools = s.tools;
+  let unlockedToolId: string | undefined;
+  if (chest.rewardType === 'tool') {
+    unlockedToolId = TOOL_IDS.find((id) => !s.tools[id].unlocked);
+    if (unlockedToolId) tools = { ...s.tools, [unlockedToolId]: { ...s.tools[unlockedToolId], unlocked: true } };
+  }
+  return {
+    ...s,
+    tools,
+    chests: s.chests.map((c) => (c.id === chestId ? { ...c, opened: true, unlockedToolId } : c)),
+  };
+}
+
+export const unopenedEnvelopes = (s: GameState) => s.envelopes.filter((e) => !e.opened);
+export const unopenedChests = (s: GameState) => s.chests.filter((c) => !c.opened);
+
+// ---------- settings / reset ----------
+
+export function updateSettings(s: GameState, patch: Partial<Settings>): GameState {
+  return { ...s, settings: { ...s.settings, ...patch } };
+}
+
+export function resetAll(todayDate: string, keep?: Partial<Settings>): GameState {
+  const fresh = createInitialState(todayDate);
+  return keep ? { ...fresh, settings: { ...fresh.settings, ...keep } } : fresh;
+}
+

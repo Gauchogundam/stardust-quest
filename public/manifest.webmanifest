@@ -1,0 +1,11 @@
+{
+  "name": "Stardust Quest (test version)",
+  "short_name": "Stardust Quest",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b1038",
+  "theme_color": "#1b1038",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
