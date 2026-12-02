@@ -1,0 +1,166 @@
+import { useEffect, useState } from 'react';
+import { STEP_IDS, dayJoules, endDay, joulesForLevel, openChest, openEnvelope, stepsDone, type Chest, type Envelope } from '../core';
+import { Gauge } from './common';
+import { useGame } from './store';
+
+export function EndOfDay({ onClose }: { onClose: () => void }) {
+  const { state: s, skin, apply } = useGame();
+  const L = skin.labels;
+
+  const pickInitial = (): string | null => {
+    const first = s.envelopes.find((e) => !e.opened);
+    if (first) return first.id;
+    const withChest = [...s.envelopes].reverse().find((e) => e.opened && e.result?.chestIds.some((id) => s.chests.find((c) => c.id === id && !c.opened)));
+    if (withChest) return withChest.id;
+    return s.day.ended ? (s.envelopes[s.envelopes.length - 1]?.id ?? null) : null;
+  };
+  const [focusId, setFocusId] = useState<string | null>(pickInitial);
+
+  // After "End my day" is confirmed, jump to the new envelope.
+  useEffect(() => {
+    if (focusId === null && s.day.ended) setFocusId(s.envelopes[s.envelopes.length - 1]?.id ?? null);
+  }, [focusId, s.day.ended, s.envelopes]);
+
+  const env = s.envelopes.find((e) => e.id === focusId);
+
+  const next = () => {
+    const more = s.envelopes.find((e) => !e.opened && e.id !== focusId);
+    if (more) setFocusId(more.id);
+    else if (!s.day.ended) setFocusId(null);
+    else onClose();
+  };
+
+  return (
+    <div className="sheet eod" role="dialog" aria-label={L.eodTitle}>
+      <div className="sheet-head">
+        <button className="back" onClick={onClose} aria-label={L.close}>‹ {L.close}</button>
+        <h2 className="grow">{L.eodTitle}</h2>
+      </div>
+      <div className="sheet-body">
+        {!env ? (
+          <Confirm onKeepGoing={onClose} onEnd={() => apply(endDay)} />
+        ) : (
+          <EnvelopeView env={env} onNext={next} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Confirm({ onKeepGoing, onEnd }: { onKeepGoing: () => void; onEnd: () => void }) {
+  const { state: s, skin } = useGame();
+  const L = skin.labels;
+  const j = dayJoules(s);
+  const Envelope = skin.visuals.Envelope;
+  return (
+    <div className="card center">
+      <Envelope open={false} />
+      <p>{L.eodConfirmIntro(stepsDone(s), STEP_IDS.length)}</p>
+      <p className="muted">{skin.icons.joule} {L.eodConfirmJoules(j.base, j.multiplier, j.total)}</p>
+      <button className="btn primary big" onClick={onEnd}>🌙 {L.eodEnd}</button>
+      <button className="btn" onClick={onKeepGoing}>{L.eodKeepGoing}</button>
+    </div>
+  );
+}
+
+function EnvelopeView({ env, onNext }: { env: Envelope; onNext: () => void }) {
+  const { state: s, skin, apply } = useGame();
+  const L = skin.labels;
+  const EnvelopeArt = skin.visuals.Envelope;
+  const chests = (env.result?.chestIds ?? []).map((id) => s.chests.find((c) => c.id === id)).filter((c): c is Chest => !!c);
+  const firstClosed = chests.findIndex((c) => !c.opened);
+  const finished = env.opened && firstClosed === -1;
+
+  return (
+    <>
+      <div className="card center">
+        <button
+          className={`visual-btn ${env.opened ? '' : 'wiggle'}`}
+          aria-label={env.opened ? 'Opened envelope' : L.eodTapEnvelope}
+          disabled={env.opened}
+          onClick={() => apply((x) => openEnvelope(x, env.id))}
+        >
+          <EnvelopeArt open={env.opened} />
+        </button>
+        {!env.opened && <p className="hint">{L.eodTapEnvelope}</p>}
+        {env.opened && (
+          <div className="reveal">
+            <p className="joule-line">{skin.icons.joule} {L.eodJoulesCollected(env.joules)}</p>
+            {env.joules === 0 ? <p className="muted">{L.eodEmptyDay}</p> : env.multiplier > 1 && <p className="muted">{env.base} × {env.multiplier} · {L.eodMultiplier(env.multiplier)}</p>}
+          </div>
+        )}
+      </div>
+
+      {env.opened && env.result && <LevelProgress result={env.result} />}
+
+      {chests.map((c, i) => (i <= firstClosed || firstClosed === -1 ? <ChestView key={c.id} chest={c} /> : null))}
+
+      {finished && (
+        <button className="btn primary big" onClick={onNext}>
+          {s.envelopes.some((e) => !e.opened && e.id !== env.id) ? L.eodNext : L.eodDone}
+        </button>
+      )}
+    </>
+  );
+}
+
+type Result = NonNullable<Envelope['result']>;
+
+function LevelProgress({ result }: { result: Result }) {
+  const { skin } = useGame();
+  const L = skin.labels;
+  const needBefore = joulesForLevel(result.levelBefore);
+  const needAfter = joulesForLevel(result.levelAfter);
+  const levelUp = result.levelAfter > result.levelBefore;
+  const [view, setView] = useState({ level: result.levelBefore, f: result.joulesBefore / needBefore, instant: true });
+
+  useEffect(() => {
+    const timers: number[] = [];
+    timers.push(window.setTimeout(() => {
+      if (levelUp) setView({ level: result.levelBefore, f: 1, instant: false });
+      else setView({ level: result.levelAfter, f: result.joulesAfter / needAfter, instant: false });
+    }, 400));
+    if (levelUp) {
+      timers.push(window.setTimeout(() => setView({ level: result.levelAfter, f: 0, instant: true }), 1700));
+      timers.push(window.setTimeout(() => setView({ level: result.levelAfter, f: result.joulesAfter / needAfter, instant: false }), 1800));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [levelUp, needAfter, result.joulesAfter, result.levelAfter, result.levelBefore]);
+
+  return (
+    <div className="card center">
+      <h2>{skin.icons.level} {L.levelName}</h2>
+      <Gauge fraction={view.f} level={view.level} instant={view.instant} caption={L.eodGauge(result.joulesAfter, needAfter)} />
+    </div>
+  );
+}
+
+function ChestView({ chest }: { chest: Chest }) {
+  const { skin, apply } = useGame();
+  const L = skin.labels;
+  const ChestArt = skin.visuals.Chest;
+  const reward = skin.rewards[chest.rewardType];
+  return (
+    <div className="card center chest-card">
+      <h2>{L.eodLevelUp(chest.level)}</h2>
+      <button
+        className={`visual-btn ${chest.opened ? '' : 'wiggle'}`}
+        aria-label={chest.opened ? 'Opened chest' : L.eodTapChest}
+        disabled={chest.opened}
+        onClick={() => apply((x) => openChest(x, chest.id))}
+      >
+        <ChestArt open={chest.opened} />
+      </button>
+      {!chest.opened && <p className="hint">{L.eodTapChest}</p>}
+      {chest.opened && (
+        <div className="reveal reward">
+          <p className="reward-banner">✨ {L.eodRewardUnlocked}</p>
+          <p className="reward-title">{reward.icon} {reward.title}</p>
+          <p className="small">{reward.description}</p>
+          {chest.unlockedToolId && <p className="good small">{L.eodToolUnlocked(skin.tools[chest.unlockedToolId].name)}</p>}
+          <p className="warn small">{L.eodPlaceholderReward}</p>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,51 @@
+// Small storage interface. v1 = localStorage. To move to Supabase later, write another
+// class that implements StorageAdapter and pass it to <GameProvider storage={...}>.
+import { createInitialState, defaultSettings, type GameState } from '../core';
+
+export interface StorageAdapter {
+  load(): Promise<GameState | null>;
+  save(state: GameState): Promise<void>;
+  clear(): Promise<void>;
+}
+
+const KEY = 'stardust-quest:v1';
+
+export class LocalStorageAdapter implements StorageAdapter {
+  constructor(private key = KEY) {}
+
+  async load(): Promise<GameState | null> {
+    try {
+      const raw = localStorage.getItem(this.key);
+      if (!raw) return null;
+      const data = JSON.parse(raw) as Partial<GameState>;
+      if (data.version !== 1 || !data.day || !data.tools) return null;
+      // Fill in anything added since the save was written.
+      const base = createInitialState(data.day.dayKey);
+      return {
+        ...base,
+        ...data,
+        settings: { ...defaultSettings, ...data.settings },
+        tools: { ...base.tools, ...data.tools },
+        lifetime: { ...base.lifetime, ...data.lifetime },
+      } as GameState;
+    } catch {
+      return null;
+    }
+  }
+
+  async save(state: GameState): Promise<void> {
+    try {
+      localStorage.setItem(this.key, JSON.stringify(state));
+    } catch {
+      /* storage full or blocked: the app still works for this session */
+    }
+  }
+
+  async clear(): Promise<void> {
+    try {
+      localStorage.removeItem(this.key);
+    } catch {
+      /* ignore */
+    }
+  }
+}
