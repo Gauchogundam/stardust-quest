@@ -3,6 +3,7 @@ import { joulesForLevel, unopenedChests, updateSettings, type ThemeOverride } fr
 import { skins } from '../skins';
 import { Gauge, Segmented } from './common';
 import { useGame } from './store';
+import { ReminderSettings } from './notify';
 
 export function Me({ openEnd }: { openEnd: () => void }) {
   const { state: s, skin, apply, resetData, forceNewDay } = useGame();
@@ -48,6 +49,8 @@ export function Me({ openEnd }: { openEnd: () => void }) {
           ))}
         </ul>
       </section>
+
+      <ReminderSettings />
 
       <section className="card">
         <h2>⚙️ {L.settingsTitle}</h2>

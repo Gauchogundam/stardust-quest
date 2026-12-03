@@ -206,3 +206,12 @@ p { margin: 6px 0; }
 .segmented { display: flex; background: var(--surface-dim); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
 .segmented button { flex: 1; font: inherit; font-weight: 700; color: var(--muted); background: none; border: none; border-radius: 999px; padding: 10px; min-height: 44px; cursor: pointer; }
 .segmented button.on { background: var(--tab-active-bg); color: var(--tab-active-ink); }
+
+/* reminders */
+.bell { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: transparent; font-size: 18px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.bell.off { opacity: .55; }
+.banner { gap: 8px; }
+.banner p { margin: 0; }
+.banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.quiet-row { display: flex; align-items: center; gap: 10px; }
+.step-row { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }

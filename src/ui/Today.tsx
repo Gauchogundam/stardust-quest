@@ -1,6 +1,7 @@
 import { STEP_IDS, TOOL_COST, canCompleteTool, completeTool, dayMultiplier, dayTools, stepCost, stepTarget, stepsDone, unopenedChests, unopenedEnvelopes, wandCharged, type StepId } from '../core';
 import { Meter, StardustMini, round } from './common';
 import { useGame } from './store';
+import { Bell, ReminderBanner } from './notify';
 
 export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) => void; openEnd: () => void; openTool: (id: string) => void }) {
   const { state: s, skin, apply } = useGame();
@@ -26,6 +27,7 @@ export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) 
               <span className="step-sub">{L.extraTag}</span>
             </span>
           </button>
+          <Bell cardId={`tool:${id}`} name={t.name} />
           {isDone ? (
             <span className="badge good">{L.toolDone}</span>
           ) : (
@@ -66,6 +68,8 @@ export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) 
         <div className={`mult ${mult > 1 ? 'on' : ''}`}>{mult > 1 ? `${skin.icons.joule} ${L.multiplierOn}` : L.multiplierOff}</div>
       </section>
 
+      <ReminderBanner />
+
       <ol className="path">
         {STEP_IDS.map((id, i) => {
           const st = s.day.steps[id];
@@ -87,6 +91,7 @@ export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) 
                 </span>
                 <span className="chev" aria-hidden>›</span>
               </button>
+              <Bell cardId={id} name={copy.name} />
             </li>,
             id === 'spell' ? extraRows : null,
           ];
