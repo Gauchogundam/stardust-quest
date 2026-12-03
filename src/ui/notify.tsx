@@ -3,6 +3,7 @@ import { todaysCards } from '../notify/cards';
 import { DEFAULT_DAY_END, DEFAULT_DAY_START, hourLabel, loadPrefs, savePrefs, type NotifyPrefs } from '../notify/prefs';
 import { enablePush, isInstalled, permission, registerWorker, syncAll } from '../notify/sync';
 import { useGame, todayDate } from './store';
+import { useNav } from './nav';
 
 interface Ctx {
   prefs: NotifyPrefs;
@@ -90,6 +91,7 @@ export function MyDay() {
   const { skin } = useGame();
   const L = skin.labels;
   const { prefs, setPrefs } = useNotify();
+  const { push } = useNav();
   const set = !!prefs.dayStart;
   return (
     <section className="card">
@@ -112,7 +114,7 @@ export function MyDay() {
           <button className="link small" onClick={() => setPrefs({ dayStart: null, dayEnd: null })}>{L.dayClearButton}</button>
         </>
       )}
-      <button className="btn" onClick={() => setPrefs({ onboarded: false })}>{L.redoSetup}</button>
+      <button className="btn" onClick={() => { setPrefs({ onboarded: false }); push({ onboardStep: 0 }); }}>{L.redoSetup}</button>
       <p className="muted small">{L.redoSetupHelp}</p>
     </section>
   );

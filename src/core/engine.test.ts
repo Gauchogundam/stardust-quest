@@ -7,7 +7,7 @@ import {
 import { REWARD_TYPES, STEP_IDS } from './types';
 import { STEP_RULES, TOOL_COST, joulesForLevel, TOOL_IDS, SPELL_MAX_TOOLS, STAR_NOTE_MAX, VERSIONS, DAY_STARTS_HOUR, NIGHT_STARTS_HOUR } from './rules';
 import { MUSIC_TRACKS, trackById, creditLine } from './music';
-import { canMarkDone, markStepDone, stepTarget } from './engine';
+import { canMarkDone, canUndoStep, canUndoTool, markStepDone, stepTarget, undoStep, undoTool } from './engine';
 import { existsSync, statSync } from 'node:fs';
 import { resolveThemeMode } from './theme';
 
@@ -132,6 +132,71 @@ describe('mark as done (did it outside the app)', () => {
   });
   it('a done step shows up as done for the reminder sync', () => {
     expect(stepsDone(markStepDone(fresh(), 'spell'))).toBe(1);
+  });
+});
+
+
+describe('undo a done step or tool', () => {
+  it('fully reverses a short Meditate so a Long redo does not double-count stardust or joules', () => {
+    const short = markStepDone(fresh(), 'meditate');
+    expect(short.day.steps.meditate.version).toBe('short');
+    expect(canUndoStep(short, 'meditate')).toBe(true);
+    const undone = undoStep(short, 'meditate');
+    expect(undone.day.steps.meditate).toMatchObject({ status: 'idle', progress: 0, version: 'short' });
+    expect(undone.day.stardust).toBeCloseTo(0);
+    expect(undone.lifetime.stardustEarned).toBeCloseTo(0);
+    expect(dayJoules(undone).base).toBe(0);
+    expect(stepsDone(undone)).toBe(0);
+    expect(canUndoStep(undone, 'meditate')).toBe(false);
+    let again = selectVersion(undone, 'meditate', 'long');
+    again = markStepDone(again, 'meditate');
+    expect(again.day.steps.meditate.version).toBe('long');
+    expect(again.day.stardust).toBeCloseTo(100);
+    expect(again.lifetime.stardustEarned).toBeCloseTo(100);
+    expect(dayJoules(again)).toEqual({ base: 10, multiplier: 1, total: 10 });
+  });
+  it('undoes a wand charge and does not double joules after a redo', () => {
+    let s = markStepDone(fresh(), 'elixir');
+    s = markStepDone(s, 'momentum');
+    expect(dayJoules(s)).toEqual({ base: 10, multiplier: 2, total: 20 });
+    s = undoStep(s, 'momentum');
+    expect(wandCharged(s)).toBe(false);
+    expect(s.day.steps.momentum.status).toBe('idle');
+    expect(dayJoules(s)).toEqual({ base: 5, multiplier: 1, total: 5 });
+    s = markStepDone(s, 'momentum');
+    expect(dayJoules(s)).toEqual({ base: 10, multiplier: 2, total: 20 });
+  });
+  it('keeps ticks and notes, lets her switch version, and is a no-op after End my day or when not done', () => {
+    let s = startStep(fresh(), 'elixir');
+    s = setStepData(s, 'elixir', 'water', true);
+    s = completeStep(s, 'elixir');
+    s = undoStep(s, 'elixir');
+    expect(s.day.steps.elixir.data.water).toBe(true);
+    s = selectVersion(s, 'elixir', 'long');
+    expect(s.day.steps.elixir.version).toBe('long');
+    const idle = fresh();
+    expect(undoStep(idle, 'elixir')).toBe(idle);
+    const ended = endDay(markStepDone(fresh(), 'meditate'));
+    expect(canUndoStep(ended, 'meditate')).toBe(false);
+    expect(undoStep(ended, 'meditate')).toBe(ended);
+    expect(ended.day.stardust).toBeGreaterThan(0);
+  });
+  it('undoes an extra tool and a second complete does not double its joules', () => {
+    let s = completeTool(addToToday(fresh(), 'tool1', true), 'tool1');
+    expect(dayJoules(s).base).toBe(3);
+    expect(canUndoTool(s, 'tool1')).toBe(true);
+    s = undoTool(s, 'tool1');
+    expect(s.day.toolsDone).toEqual([]);
+    expect(dayJoules(s).base).toBe(0);
+    s = completeTool(s, 'tool1');
+    expect(s.day.toolsDone).toEqual(['tool1']);
+    expect(dayJoules(s).base).toBe(3);
+    expect(undoTool(endDay(completeTool(addToToday(fresh(), 'tool1', true), 'tool1')), 'tool1').day.toolsDone).toEqual(['tool1']);
+  });
+  it('a reminder sync would see the card as not done after undo', () => {
+    const s = undoStep(markStepDone(fresh(), 'meditate'), 'meditate');
+    expect(s.day.steps.meditate.status).toBe('idle');
+    expect(stepsDone(s)).toBe(0);
   });
 });
 

@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   MOVEMENT_MOVE_COUNT, STAR_NOTE_MAX, STARDUST_MAX, STEP_RULES, VERSIONS, addStar, addTimedProgress, canComplete, canMarkDone,
-  completeStep, dayMultiplier, isVersionUnlocked, markStepDone, selectVersion, setStepData, startStep, stepBaseJoules, stepTarget,
-  starsToday, updateSettings, SPELL_MAX_TOOLS, MUSIC_TRACKS, trackById, creditLine, type StepId,
+  canUndoStep, completeStep, dayMultiplier, isVersionUnlocked, markStepDone, selectVersion, setStepData, startStep, stepBaseJoules, stepTarget,
+  starsToday, undoStep, updateSettings, SPELL_MAX_TOOLS, MUSIC_TRACKS, trackById, creditLine, type StepId,
 } from '../core';
 import { Backdrop, Meter, StardustMini, mmss, round, useTicker } from './common';
 import { TrackPlayer } from './MusicPlayer';
 import { useGame } from './store';
+import { useToast } from './toast';
 
 export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: () => void; onPickTools: () => void }) {
   const { state: s, skin, apply } = useGame();
@@ -14,6 +15,18 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
   const copy = skin.steps[id];
   const st = s.day.steps[id];
   const [more, setMore] = useState(false);
+  const { showUndo, hide } = useToast();
+  const prevStatus = useRef(st.status);
+  useEffect(() => {
+    if (prevStatus.current !== 'done' && st.status === 'done') {
+      showUndo(copy.name, () => apply((x) => undoStep(x, id)));
+      requestAnimationFrame(() => document.querySelector('.sheet-body .success')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    }
+    prevStatus.current = st.status;
+  }, [st.status, id, copy.name, apply, showUndo]);
+  const doMarkDone = () => apply((x) => markStepDone(x, id));
+  const doComplete = () => apply((x) => completeStep(x, id));
+  const doUndo = () => { hide(); apply((x) => undoStep(x, id)); };
 
   return (
     <div className="sheet" role="dialog" aria-label={copy.name}>
@@ -84,16 +97,22 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
           <div className="card success">
             <strong>✓ {L.stepDone}</strong>
             <p>{L.earned(stepBaseJoules(s, id), dayMultiplier(s), stepBaseJoules(s, id) * dayMultiplier(s))}</p>
+            {canUndoStep(s, id) && (
+              <>
+                <button className="btn big" onClick={doUndo}>{L.undo}</button>
+                <p className="muted small">{L.undoHint}</p>
+              </>
+            )}
           </div>
         )}
         {st.status === 'started' && canComplete(s, id) && (
-          <button className="btn primary big" onClick={() => apply((x) => completeStep(x, id))}>
+          <button className="btn primary big" onClick={doComplete}>
             {L.markDone}
           </button>
         )}
         {canMarkDone(s, id) && (
           <div className="card">
-            <button className="btn big" onClick={() => apply((x) => markStepDone(x, id))}>✓ {L.markAsDone}</button>
+            <button className="btn big" onClick={doMarkDone}>✓ {L.markAsDone}</button>
             <p className="muted small">{L.markAsDoneHint}</p>
           </div>
         )}

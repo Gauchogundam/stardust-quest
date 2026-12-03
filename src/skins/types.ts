@@ -78,6 +78,9 @@ export interface Labels {
   markDone: string; // finish a step whose goal is met
   markAsDone: string; // "Mark as done": did it outside the app
   markAsDoneHint: string;
+  undo: string;
+  undoHint: string;
+  undoToast: (name: string) => string;
   versionSwitchNote: string;
   energyPopupTitle: string;
   energyPopupBody: string;

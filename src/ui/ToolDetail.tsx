@@ -1,6 +1,7 @@
-import { addToToday, canCompleteTool, completeTool, dayTools, moveTool, pinTool, starTool } from '../core';
+import { addToToday, canCompleteTool, canUndoTool, completeTool, dayTools, moveTool, pinTool, starTool, undoTool } from '../core';
 import { Backdrop } from './common';
 import { useGame } from './store';
+import { useToast } from './toast';
 
 export function ToolDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const { state: s, skin, apply } = useGame();
@@ -10,6 +11,11 @@ export function ToolDetail({ id, onClose }: { id: string; onClose: () => void })
   const today = s.day.addedTools.includes(id);
   const done = s.day.toolsDone.includes(id);
   const onList = dayTools(s).includes(id);
+  const { showUndo, hide } = useToast();
+  const markTool = () => {
+    apply((x) => completeTool(x, id));
+    showUndo(copy.name, () => apply((x) => undoTool(x, id)));
+  };
 
   return (
     <div className="sheet" role="dialog" aria-label={copy.name}>
@@ -32,11 +38,21 @@ export function ToolDetail({ id, onClose }: { id: string; onClose: () => void })
             </div>
             {onList && !done && !s.day.ended && (
               <div className="card">
-                <button className="btn big" disabled={!canCompleteTool(s, id)} onClick={() => apply((x) => completeTool(x, id))}>✓ {L.markAsDone}</button>
+                <button className="btn big" disabled={!canCompleteTool(s, id)} onClick={markTool}>✓ {L.markAsDone}</button>
                 <p className="muted small">{L.markAsDoneHint}</p>
               </div>
             )}
-            {done && <div className="card success"><strong>✓ {L.toolDone}</strong></div>}
+            {done && (
+              <div className="card success">
+                <strong>✓ {L.toolDone}</strong>
+                {canUndoTool(s, id) && (
+                  <>
+                    <button className="btn big" onClick={() => { hide(); apply((x) => undoTool(x, id)); }}>{L.undo}</button>
+                    <p className="muted small">{L.undoHint}</p>
+                  </>
+                )}
+              </div>
+            )}
             <div className="card">
               <button className={`btn big ${t.pinned ? 'primary' : ''}`} aria-pressed={t.pinned} onClick={() => apply((x) => pinTool(x, id, !t.pinned))}>
                 {skin.icons.pin} {t.pinned ? L.unpinEveryDay : L.pinEveryDay}

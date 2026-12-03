@@ -265,3 +265,7 @@ p { margin: 6px 0; }
 .day-row label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .day-row .time-input { font-size: 18px; min-height: 44px; padding: 6px 10px; }
 .onboard-back { align-self: flex-start; margin: 0; }
+
+/* undo toast */
+.toast { position: absolute; left: 12px; right: 12px; top: 56px; z-index: 60; display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--card-border, var(--line)); border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+.toast span { font-size: 14px; }

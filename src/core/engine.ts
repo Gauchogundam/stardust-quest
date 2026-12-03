@@ -239,6 +239,40 @@ export function markStepDone(s: GameState, id: StepId): GameState {
 
 export const canMarkDone = (s: GameState, id: StepId) => !locked(s) && s.day.steps[id].status !== 'done';
 
+/**
+ * Undo a finished step, only while today is still open (before End my day).
+ * Reverses stardust from Meditate, wand charge from Momentum, and the joules that step was going to pay
+ * (joules are counted live from what's done, so they drop automatically). Progress resets; ticks and notes stay;
+ * the version stays so she can switch to another (e.g. Long) and complete again.
+ */
+export function canUndoStep(s: GameState, id: StepId): boolean {
+  return !locked(s) && s.day.steps[id].status === 'done';
+}
+
+export function undoStep(s: GameState, id: StepId): GameState {
+  if (!canUndoStep(s, id)) return s;
+  const st = s.day.steps[id];
+  let next = s;
+  if (id === 'meditate') {
+    const gained = Math.min(s.day.stardust, st.progress * STARDUST_PER_SECOND);
+    next = {
+      ...s,
+      day: { ...s.day, stardust: s.day.stardust - gained },
+      lifetime: { ...s.lifetime, stardustEarned: Math.max(0, s.lifetime.stardustEarned - gained) },
+    };
+  }
+  return patchStep(next, id, { status: 'idle', progress: 0 });
+}
+
+export function canUndoTool(s: GameState, toolId: string): boolean {
+  return !locked(s) && s.day.toolsDone.includes(toolId);
+}
+
+export function undoTool(s: GameState, toolId: string): GameState {
+  if (!canUndoTool(s, toolId)) return s;
+  return { ...s, day: { ...s.day, toolsDone: s.day.toolsDone.filter((x) => x !== toolId) } };
+}
+
 /** Add or remove a tool from today's Spell of the Day (up to SPELL_MAX_TOOLS, unlocked tools only). */
 export function toggleSpellTool(s: GameState, toolId: string): GameState {
   const t = s.tools[toolId];
