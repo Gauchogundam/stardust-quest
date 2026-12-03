@@ -136,10 +136,6 @@ export interface Labels {
   waterLabel: string;
   foodLabel: string;
   // transformation
-  feelLabel: string;
-  feelPlaceholder: string;
-  outfitLabel: string;
-  outfitPlaceholder: string;
   // spell
   // star jar
   starPlaceholder: string;

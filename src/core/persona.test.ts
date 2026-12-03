@@ -55,7 +55,8 @@ describe('persona walkthrough', () => {
     const pr = PROBLEMS[0];
     const s = confirmGoal(fresh(), pr.id);
     expect(s.persona.problemId).toBe(pr.id);
-    expect(s.persona.goalFeeling).toBe(pr.opposite);
+    expect(s.persona.goalFeeling).toBe(pr.oppositeTitle);
+    expect(s.persona.goalLong).toBe(pr.opposite);
     expect(confirmGoal(fresh(), 'nope')).toEqual(fresh());
     expect(personaStepReady(s.persona, 3)).toBe(true);
   });
@@ -63,10 +64,14 @@ describe('persona walkthrough', () => {
     expect(completePersona(fresh()).persona.complete).toBe(false);
     let s = confirmGoal(toggleAbility(setPersonaName(fresh(), '  Nova '), 'calm'), 'overwhelm');
     s = completePersona(s);
-    expect(s.persona).toMatchObject({ name: 'Nova', complete: true, problemId: 'overwhelm', goalFeeling: 'Calm, one thing at a time' });
+    expect(s.persona).toMatchObject({ name: 'Nova', complete: true, problemId: 'overwhelm', goalFeeling: 'Calm', goalLong: 'Calm, one thing at a time' });
   });
-  it('every problem has an opposite and a line', () => {
-    for (const p of PROBLEMS) expect(p.opposite && p.line && problemById(p.id)).toBeTruthy();
+  it('every problem has a 1 or 2 word title, a 1 or 2 word opposite title, an opposite and a line', () => {
+    for (const p of PROBLEMS) {
+      expect(p.opposite && p.line && problemById(p.id)).toBeTruthy();
+      expect(p.title.trim().split(/\s+/).length).toBeLessThanOrEqual(2);
+      expect(p.oppositeTitle.trim().split(/\s+/).length).toBeLessThanOrEqual(2);
+    }
     expect(new Set(PROBLEMS.map((p) => p.id)).size).toBe(PROBLEMS.length);
   });
 });

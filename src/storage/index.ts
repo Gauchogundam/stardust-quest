@@ -1,6 +1,6 @@
 // Small storage interface. v1 = localStorage. To move to Supabase later, write another
 // class that implements StorageAdapter and pass it to <GameProvider storage={...}>.
-import { createInitialState, defaultSettings, type GameState } from '../core';
+import { createInitialState, defaultSettings, planMirrorDay, problemById, type GameState } from '../core';
 
 export interface StorageAdapter {
   load(): Promise<GameState | null>;
@@ -9,6 +9,16 @@ export interface StorageAdapter {
 }
 
 const KEY = 'stardust-quest:v1';
+
+/** Saves from before the short titles stored the long opposite as the goal feeling: keep it as goalLong, use the short title. */
+function migratePersona(p: GameState['persona']): GameState['persona'] {
+  const prob = problemById(p.problemId);
+  const goalLong = typeof p.goalLong === 'string' ? p.goalLong : '';
+  if (prob && p.goalFeeling && p.goalFeeling !== prob.oppositeTitle) {
+    return { ...p, goalLong: goalLong || p.goalFeeling, goalFeeling: prob.oppositeTitle };
+  }
+  return { ...p, goalLong };
+}
 
 export class LocalStorageAdapter implements StorageAdapter {
   constructor(private key = KEY) {}
@@ -29,12 +39,13 @@ export class LocalStorageAdapter implements StorageAdapter {
         spellToolIds: Array.isArray(oldDay.spellToolIds) ? oldDay.spellToolIds : oldDay.spellToolId ? [oldDay.spellToolId] : [],
         addedTools: Array.isArray(oldDay.addedTools) ? oldDay.addedTools : [],
         completedAt: oldDay.completedAt && typeof oldDay.completedAt === 'object' ? oldDay.completedAt : {},
+        mirror: oldDay.mirror && Array.isArray(oldDay.mirror.actionIds) ? { stage: oldDay.mirror.stage || 1, actionIds: oldDay.mirror.actionIds, counted: oldDay.mirror.counted === true } : base.day.mirror,
       };
       delete (day as { spellToolId?: unknown }).spellToolId;
       // Round 3: the pasted music link is gone (replaced by the track list).
       const settings = { ...defaultSettings, ...data.settings } as GameState['settings'] & { musicUrl?: unknown };
       delete settings.musicUrl;
-      return {
+      return planMirrorDay({
         ...base,
         ...data,
         day,
@@ -46,9 +57,10 @@ export class LocalStorageAdapter implements StorageAdapter {
             return [id, old ? { ...t, ...old, unlocked: old.unlocked || t.unlocked } : t];
           }),
         ),
-        persona: { ...base.persona, ...data.persona, look: { ...base.persona.look, ...data.persona?.look }, abilities: Array.isArray(data.persona?.abilities) ? data.persona.abilities : [] },
+        persona: migratePersona({ ...base.persona, ...data.persona, look: { ...base.persona.look, ...data.persona?.look }, abilities: Array.isArray(data.persona?.abilities) ? data.persona.abilities : [] }),
         lifetime: { ...base.lifetime, ...data.lifetime },
-      } as GameState;
+        mirror: { completedDays: Math.max(0, Number(data.mirror?.completedDays) || 0) },
+      } as GameState);
     } catch {
       return null;
     }

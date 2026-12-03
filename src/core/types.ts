@@ -43,6 +43,8 @@ export interface DayState {
   ended: boolean;
   /** ISO timestamps for cards finished today, keyed by step id or 'tool:<id>'. Used for the 5-minute follow-up reminder. */
   completedAt: Record<string, string>;
+  /** Mirror checklist for today: which stage, which actions, and whether today already counted as a finished day */
+  mirror: { stage: number; actionIds: string[]; counted: boolean };
 }
 
 /** The 10 level-up reward types from the spec, in the spec's order. */
@@ -140,5 +142,7 @@ export interface GameState {
   settings: Settings;
   /** Mirror persona (character creator + goal feeling) */
   persona: PersonaState;
+  /** Mirror progression: days where every checklist action was done. Not calendar days. */
+  mirror: { completedDays: number };
   nextId: number;
 }

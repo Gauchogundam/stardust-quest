@@ -5,6 +5,7 @@ import {
   rollover, selectVersion, setStepData, startStep, starTool, wandCharged, updateSettings, renameSection, stepsDone,
 } from './engine';
 import { REWARD_TYPES, STEP_IDS } from './types';
+import { mirrorKey } from './mirror';
 import { STARTING_UNLOCKED_TOOLS, STEP_RULES, TOOL_COST, joulesForLevel, TOOL_IDS, SPELL_MAX_TOOLS, STAR_NOTE_MAX, VERSIONS, DAY_STARTS_HOUR, NIGHT_STARTS_HOUR } from './rules';
 import { MUSIC_TRACKS, trackById, creditLine } from './music';
 import { canMarkDone, canUndoStep, canUndoTool, markStepDone, stepTarget, undoStep, undoTool } from './engine';
@@ -247,10 +248,14 @@ describe('tap steps', () => {
     s = setStepData(s, 'movement', 'm2', true);
     expect(completeStep(s, 'movement').day.steps.movement.status).toBe('done');
   });
-  it('transformation needs the feeling text', () => {
+  it('transformation counts checked actions on today\'s list', () => {
     let s = startStep(free(), 'transformation');
+    const ids = s.day.mirror.actionIds;
+    expect(ids.length).toBeGreaterThan(0);
     expect(canComplete(s, 'transformation')).toBe(false);
-    s = setStepData(s, 'transformation', 'feel', '  brave ');
+    for (const id of ids.slice(0, -1)) s = setStepData(s, 'transformation', mirrorKey(id), true);
+    expect(canComplete(s, 'transformation')).toBe(false);
+    s = setStepData(s, 'transformation', mirrorKey(ids[ids.length - 1]), true);
     expect(canComplete(s, 'transformation')).toBe(true);
   });
   it('spell: pick unlocked tools (several, up to the max), then complete', () => {

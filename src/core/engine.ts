@@ -29,7 +29,8 @@ import {
   type StepState,
   type Version,
 } from './types';
-import { emptyPersona } from './persona';
+import { emptyPersona, problemById } from './persona';
+import { MIRROR_ACTIONS, actionsForStage, mirrorKey, stageFor, type MirrorAction } from './mirror';
 
 export type Rng = () => number;
 
@@ -42,7 +43,7 @@ function newStep(): StepState {
 export function newDay(dayKey: string): DayState {
   const steps = {} as Record<StepId, StepState>;
   for (const id of STEP_IDS) steps[id] = newStep();
-  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false, completedAt: {} };
+  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false, completedAt: {}, mirror: { stage: 1, actionIds: [], counted: false } };
 }
 
 export const defaultSettings: Settings = {
@@ -59,7 +60,7 @@ export function createInitialState(todayDate: string): GameState {
   TOOL_IDS.forEach((id, i) => {
     tools[id] = { unlocked: i < STARTING_UNLOCKED_TOOLS, pinned: false, starred: false, sectionId: null };
   });
-  return {
+  return planMirrorDay({
     version: 1,
     day: newDay(todayDate),
     dayCount: 0,
@@ -75,8 +76,9 @@ export function createInitialState(todayDate: string): GameState {
     stars: [],
     settings: { ...defaultSettings },
     persona: emptyPersona(),
+    mirror: { completedDays: 0 },
     nextId: 1,
-  };
+  });
 }
 
 function genId(s: GameState, prefix: string): [GameState, string] {
@@ -89,20 +91,49 @@ const datePart = (key: string) => key.split('~')[0];
  * Start a new day if the date changed (or `force` for the tester button).
  * A day left un-ended is closed automatically and its joules wait in an envelope.
  */
-export function rollover(s: GameState, todayDate: string, force = false): GameState {
+export function rollover(s: GameState, todayDate: string, force = false, actions: MirrorAction[] = MIRROR_ACTIONS): GameState {
   if (!force && datePart(s.day.dayKey) === todayDate) return s;
   // A day with nothing earned just disappears; otherwise it is closed and its joules wait in an envelope.
   let next = s.day.ended || dayJoules(s).total === 0 ? s : endDay(s);
   const dayCount = next.dayCount + 1;
   const key = force ? `${todayDate}~${dayCount}` : todayDate;
   next = { ...next, dayCount, day: newDay(key) };
-  return next;
+  return planMirrorDay(next, actions);
 }
 
 // ---------- costs / helpers ----------
 
+// ---------- Mirror checklist progression ----------
+
+/**
+ * Set today's Mirror checklist: the stage comes from how many days were fully finished (not calendar days),
+ * the actions from the Notion-synced list and the problem they picked. A finished day is left alone.
+ */
+export function planMirrorDay(s: GameState, actions: MirrorAction[] = MIRROR_ACTIONS): GameState {
+  if (s.day.steps.transformation.status === 'done') return s;
+  const stage = stageFor(s.mirror.completedDays, actions);
+  const title = problemById(s.persona.problemId)?.title ?? '';
+  const actionIds = actionsForStage(actions, stage, title).map((a) => a.id);
+  const cur = s.day.mirror;
+  if (cur.stage === stage && cur.actionIds.length === actionIds.length && cur.actionIds.every((id, i) => id === actionIds[i])) return s;
+  return { ...s, day: { ...s.day, mirror: { ...cur, stage, actionIds } } };
+}
+
+function countMirrorDay(s: GameState): GameState {
+  if (s.day.mirror.counted) return s;
+  return { ...s, mirror: { completedDays: s.mirror.completedDays + 1 }, day: { ...s.day, mirror: { ...s.day.mirror, counted: true } } };
+}
+
+function uncountMirrorDay(s: GameState): GameState {
+  if (!s.day.mirror.counted) return s;
+  return { ...s, mirror: { completedDays: Math.max(0, s.mirror.completedDays - 1) }, day: { ...s.day, mirror: { ...s.day.mirror, counted: false } } };
+}
+
+export const mirrorChecked = (s: GameState): number => s.day.mirror.actionIds.filter((id) => s.day.steps.transformation.data[mirrorKey(id)] === true).length;
+
 export const stepCost = (id: StepId) => STEP_RULES[id].cost;
-export const stepTarget = (s: GameState, id: StepId) => STEP_RULES[id].target[s.day.steps[id].version];
+export const stepTarget = (s: GameState, id: StepId) =>
+  id === 'transformation' ? Math.max(1, s.day.mirror.actionIds.length) : STEP_RULES[id].target[s.day.steps[id].version];
 export const stepBaseJoules = (s: GameState, id: StepId) => STEP_RULES[id].joules[s.day.steps[id].version];
 
 export function canAfford(s: GameState, cost: number): boolean {
@@ -207,8 +238,6 @@ export function movementDone(s: GameState): number {
   return n;
 }
 
-const filled = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
-
 /** Progress towards a step's goal in its own units, 0..target. */
 export function stepProgressUnits(s: GameState, id: StepId): number {
   const st = s.day.steps[id];
@@ -221,7 +250,7 @@ export function stepProgressUnits(s: GameState, id: StepId): number {
     case 'movement':
       return movementDone(s);
     case 'transformation':
-      return (filled(st.data.feel) ? 1 : 0) + (stepTarget(s, 'transformation') >= 2 && filled(st.data.outfit) ? 1 : 0);
+      return mirrorChecked(s);
     case 'spell':
       return s.day.spellToolIds.length;
     case 'starjar':
@@ -237,7 +266,8 @@ export function canComplete(s: GameState, id: StepId): boolean {
 
 export function completeStep(s: GameState, id: StepId, at?: string): GameState {
   if (!canComplete(s, id)) return s;
-  const next = patchStep(s, id, { status: 'done' });
+  let next = patchStep(s, id, { status: 'done' });
+  if (id === 'transformation') next = countMirrorDay(next);
   return at ? stampCompleted(next, id, at) : next;
 }
 
@@ -251,7 +281,11 @@ export function markStepDone(s: GameState, id: StepId, at?: string): GameState {
   if (locked(s) || st.status === 'done') return s;
   const begun = st.status === 'idle' ? patchStep(s, id, { status: 'started' }) : s;
   if (id === 'meditate' || id === 'momentum') return addTimedProgress(begun, id, stepTarget(begun, id) - begun.day.steps[id].progress, at);
-  const next = patchStep(begun, id, { status: 'done' });
+  let data = begun.day.steps[id].data;
+  // Mirror: doing it outside the app means every action on today's list counts as done.
+  if (id === 'transformation') data = { ...data, ...Object.fromEntries(begun.day.mirror.actionIds.map((a) => [mirrorKey(a), true])) };
+  let next = patchStep(begun, id, { status: 'done', data });
+  if (id === 'transformation') next = countMirrorDay(next);
   return at ? stampCompleted(next, id, at) : next;
 }
 
@@ -279,7 +313,9 @@ export function undoStep(s: GameState, id: StepId): GameState {
       lifetime: { ...s.lifetime, stardustEarned: Math.max(0, s.lifetime.stardustEarned - gained) },
     };
   }
-  return clearCompleted(patchStep(next, id, { status: 'idle', progress: 0 }), id);
+  next = patchStep(next, id, { status: 'idle', progress: 0 });
+  if (id === 'transformation') next = uncountMirrorDay(next);
+  return clearCompleted(next, id);
 }
 
 export function canUndoTool(s: GameState, toolId: string): boolean {

@@ -1,0 +1,146 @@
+{
+  "source": "https://app.notion.com/p/42b351023fa281968632ed71e0ec5f6a",
+  "syncedAt": "2026-12-03T17:21:55.114Z",
+  "actions": [
+    {
+      "id": "a2af553000",
+      "text": "Dress a little nicer than you normally would today",
+      "stage": 1,
+      "mode": "stays",
+      "feelings": [],
+      "order": 1
+    },
+    {
+      "id": "34c1a96aa5",
+      "text": "Replace one piece of clothing with something that makes you feel {feeling}",
+      "stage": 1,
+      "mode": "stage",
+      "feelings": [],
+      "order": 2
+    },
+    {
+      "id": "2f4edc491c",
+      "text": "Look in the mirror and say one thing you like",
+      "stage": 1,
+      "mode": "stage",
+      "feelings": [],
+      "order": 3
+    },
+    {
+      "id": "d1be8b985e",
+      "text": "Wear something soft and comfy that helps you slow down",
+      "stage": 1,
+      "mode": "stage",
+      "feelings": [
+        "overwhelm"
+      ],
+      "order": 4
+    },
+    {
+      "id": "cd38180af6",
+      "text": "Replace two pieces of clothing with things that make you feel {feeling}",
+      "stage": 2,
+      "mode": "stage",
+      "feelings": [],
+      "order": 1
+    },
+    {
+      "id": "6ba6337a35",
+      "text": "Look after your appearance, one small thing like hair, skin or nails",
+      "stage": 2,
+      "mode": "stays",
+      "feelings": [],
+      "order": 2
+    },
+    {
+      "id": "6a69275aa9",
+      "text": "Ask yourself, how would I feel right now if I already felt {feeling}?",
+      "stage": 2,
+      "mode": "stage",
+      "feelings": [],
+      "order": 3
+    },
+    {
+      "id": "7e6028db00",
+      "text": "Put your hair up or down in a way that makes you feel more put together",
+      "stage": 2,
+      "mode": "stage",
+      "feelings": [
+        "delay"
+      ],
+      "order": 4
+    },
+    {
+      "id": "fd6167562e",
+      "text": "Pick a whole outfit that says {feeling} to you",
+      "stage": 3,
+      "mode": "stage",
+      "feelings": [],
+      "order": 1
+    },
+    {
+      "id": "c0a36a5614",
+      "text": "Do one thing today that you would do if you already felt {feeling}",
+      "stage": 3,
+      "mode": "stays",
+      "feelings": [],
+      "order": 2
+    },
+    {
+      "id": "3ff05b10fb",
+      "text": "Take a picture of yourself in your outfit",
+      "stage": 3,
+      "mode": "stage",
+      "feelings": [],
+      "order": 3
+    },
+    {
+      "id": "1e70930f5e",
+      "text": "Daydream for 2 minutes about your day as someone who feels {feeling}",
+      "stage": 4,
+      "mode": "stage",
+      "feelings": [],
+      "order": 1
+    },
+    {
+      "id": "09dc59a876",
+      "text": "Walk around for 5 minutes like the {feeling} version of you",
+      "stage": 4,
+      "mode": "stage",
+      "feelings": [],
+      "order": 2
+    },
+    {
+      "id": "ac06070c08",
+      "text": "Change one small thing in your space so it feels more {feeling}",
+      "stage": 4,
+      "mode": "stays",
+      "feelings": [],
+      "order": 3
+    },
+    {
+      "id": "42052a6d81",
+      "text": "Live today as the {feeling} you and notice what that person would do next",
+      "stage": 5,
+      "mode": "stage",
+      "feelings": [],
+      "order": 1
+    },
+    {
+      "id": "3219da3034",
+      "text": "Notice one thing that showed up that fits feeling {feeling}",
+      "stage": 5,
+      "mode": "stays",
+      "feelings": [],
+      "order": 2
+    },
+    {
+      "id": "eb7459db73",
+      "text": "Wear the thing you have been saving for a special day, today",
+      "stage": 5,
+      "mode": "stage",
+      "feelings": [],
+      "order": 3
+    }
+  ]
+}

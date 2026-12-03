@@ -299,3 +299,9 @@ p { margin: 6px 0; }
 .focus-bar { display: flex; flex-direction: column; gap: 4px; }
 .group-title { margin: 6px 0 0; font-size: 15px; color: var(--muted); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .flip-inner { transition: none; } }
+
+.card-title { font-size: 34px; line-height: 1.1; margin: 4px 0; }
+.problem { display: flex; flex-direction: column; gap: 2px; }
+.problem strong { font-size: 18px; }
+.flip, .flip-inner { min-height: 330px; }
+.mirror-list .check { align-items: flex-start; }

@@ -1,0 +1,172 @@
+[
+ {
+  "url": "https://app.notion.com/42b351023fa281cfb8cff7a2af553000",
+  "Action": "Dress a little nicer than you normally would today",
+  "Stage": 1,
+  "Mode": "Stays on",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 1,
+  "Notes": "Placeholder. From your Mirror page level 1 (dress nicer). Rewrite however you want."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa2812bbc1dd434c1a96aa5",
+  "Action": "Replace one piece of clothing with something that makes you feel {feeling}",
+  "Stage": 1,
+  "Mode": "Just this stage",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 2,
+  "Notes": "Placeholder. Your example, swapped out at stage 2."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa28173bb1bee2f4edc491c",
+  "Action": "Look in the mirror and say one thing you like",
+  "Stage": 1,
+  "Mode": "Just this stage",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 3,
+  "Notes": "Placeholder. My idea, change it."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa281e1b8f8f7d1be8b985e",
+  "Action": "Wear something soft and comfy that helps you slow down",
+  "Stage": 1,
+  "Mode": "Just this stage",
+  "Feeling": "[\"Overwhelm\"]",
+  "Active": "__YES__",
+  "Order": 4,
+  "Notes": "Placeholder. Example of a row only for people who picked Overwhelm."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa28139ad28eccd38180af6",
+  "Action": "Replace two pieces of clothing with things that make you feel {feeling}",
+  "Stage": 2,
+  "Mode": "Just this stage",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 1,
+  "Notes": "Placeholder. Bigger version of the stage 1 swap."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa2815b8244c66ba6337a35",
+  "Action": "Look after your appearance, one small thing like hair, skin or nails",
+  "Stage": 2,
+  "Mode": "Stays on",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 2,
+  "Notes": "Placeholder. From your Mirror page level 2 (look after your appearance)."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa281c1bb15ea6a69275aa9",
+  "Action": "Ask yourself, how would I feel right now if I already felt {feeling}?",
+  "Stage": 2,
+  "Mode": "Just this stage",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 3,
+  "Notes": "Placeholder. From your Mirror page level 3 (how would I feel now)."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa281b6a9d5c67e6028db00",
+  "Action": "Put your hair up or down in a way that makes you feel more put together",
+  "Stage": 2,
+  "Mode": "Just this stage",
+  "Feeling": "[\"Delay\"]",
+  "Active": "__YES__",
+  "Order": 4,
+  "Notes": "Placeholder. Example of a row only for people who picked Delay."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa281908261d5fd6167562e",
+  "Action": "Pick a whole outfit that says {feeling} to you",
+  "Stage": 3,
+  "Mode": "Just this stage",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 1,
+  "Notes": "Placeholder. Change it."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa28161af29d9c0a36a5614",
+  "Action": "Do one thing today that you would do if you already felt {feeling}",
+  "Stage": 3,
+  "Mode": "Stays on",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 2,
+  "Notes": "Placeholder. Walk through a day as though you have it."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa2818f9580e23ff05b10fb",
+  "Action": "Take a picture of yourself in your outfit",
+  "Stage": 3,
+  "Mode": "Just this stage",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 3,
+  "Notes": "Placeholder. From your Toolbox idea, pick a nice outfit and take a picture."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa2811fa224f81e70930f5e",
+  "Action": "Daydream for 2 minutes about your day as someone who feels {feeling}",
+  "Stage": 4,
+  "Mode": "Just this stage",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 1,
+  "Notes": "Placeholder. From your Mirror page level 4 (daydream and experience your day as this person)."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa281778a64d909dc59a876",
+  "Action": "Walk around for 5 minutes like the {feeling} version of you",
+  "Stage": 4,
+  "Mode": "Just this stage",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 2,
+  "Notes": "Placeholder. Change it."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa281ffbbb7c2ac06070c08",
+  "Action": "Change one small thing in your space so it feels more {feeling}",
+  "Stage": 4,
+  "Mode": "Stays on",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 3,
+  "Notes": "Placeholder. My idea, change it."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa2813fbb56e942052a6d81",
+  "Action": "Live today as the {feeling} you and notice what that person would do next",
+  "Stage": 5,
+  "Mode": "Just this stage",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 1,
+  "Notes": "Placeholder. Full day version."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa281fd8ec4db3219da3034",
+  "Action": "Notice one thing that showed up that fits feeling {feeling}",
+  "Stage": 5,
+  "Mode": "Stays on",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 2,
+  "Notes": "Placeholder. From your idea that evidence shows up once you live it."
+ },
+ {
+  "url": "https://app.notion.com/42b351023fa2812e864bf5eb7459db73",
+  "Action": "Wear the thing you have been saving for a special day, today",
+  "Stage": 5,
+  "Mode": "Just this stage",
+  "Feeling": null,
+  "Active": "__YES__",
+  "Order": 3,
+  "Notes": "Placeholder. My idea, change it."
+ }
+]

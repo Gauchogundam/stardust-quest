@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   MOVEMENT_MOVE_COUNT, STAR_NOTE_MAX, STARDUST_MAX, STEP_RULES, VERSIONS, addStar, addTimedProgress, canComplete, canMarkDone,
   canUndoStep, completeStep, dayMultiplier, isVersionUnlocked, markStepDone, selectVersion, setStepData, startStep, stepBaseJoules, stepTarget,
-  starsToday, undoStep, updateSettings, SPELL_MAX_TOOLS, MUSIC_TRACKS, trackById, creditLine, type StepId,
+  starsToday, undoStep, updateSettings, SPELL_MAX_TOOLS, MUSIC_TRACKS, trackById, creditLine, MIRROR_ACTIONS, fillFeeling, mirrorKey, type MirrorAction, type StepId,
 } from '../core';
 import { Backdrop, Meter, StardustMini, mmss, round, useTicker } from './common';
 import { TrackPlayer } from './MusicPlayer';
@@ -95,8 +95,9 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
           </div>
         )}
 
-        {id === 'transformation' && <PersonaCard edit={() => push({ persona: 0 })} />}
+        {id === 'transformation' && st.status === 'idle' && <PersonaCard edit={() => push({ persona: 0 })} />}
         {st.status !== 'idle' && id !== 'spell' && <Body id={id} />}
+        {id === 'transformation' && st.status !== 'idle' && <PersonaCard edit={() => push({ persona: 0 })} />}
 
         {st.status === 'done' && (
           <div className="card success">
@@ -305,25 +306,22 @@ function MovementBody() {
 }
 
 function TransformationBody() {
-  const { state: s, skin, apply } = useGame();
-  const L = skin.labels;
+  const { state: s, apply } = useGame();
   const st = s.day.steps.transformation;
-  const off = st.status === 'done';
+  const off = st.status === 'done' || s.day.ended;
+  const actions = s.day.mirror.actionIds.map((id) => MIRROR_ACTIONS.find((a) => a.id === id)).filter((a): a is MirrorAction => !!a);
+  const feeling = s.persona.goalFeeling;
   return (
-    <>
-    <div className="card">
-      <label className="field">
-        <span>{L.feelLabel}</span>
-        <input className="input" disabled={off} value={String(st.data.feel ?? '')} placeholder={L.feelPlaceholder} onChange={(e) => apply((x) => setStepData(x, 'transformation', 'feel', e.target.value))} />
-      </label>
-      {stepTarget(s, 'transformation') >= 2 && (
-        <label className="field">
-          <span>{L.outfitLabel}</span>
-          <input className="input" disabled={off} value={String(st.data.outfit ?? '')} placeholder={L.outfitPlaceholder} onChange={(e) => apply((x) => setStepData(x, 'transformation', 'outfit', e.target.value))} />
-        </label>
-      )}
+    <div className="card mirror-list">
+      <h2>Stage {s.day.mirror.stage}</h2>
+      <p className="muted small">
+        {feeling ? <>Today's feeling: <strong>{feeling}</strong>. </> : null}Check off everything to unlock the next stage. If something is left over, the same stage comes back tomorrow.
+      </p>
+      {actions.length === 0 && <p className="muted small">No actions yet. Use Mark as done below once you have done your Mirror.</p>}
+      {actions.map((a) => (
+        <Check key={a.id} checked={st.data[mirrorKey(a.id)] === true} label={fillFeeling(a.text, feeling)} onChange={(v) => !off && apply((x) => setStepData(x, 'transformation', mirrorKey(a.id), v))} />
+      ))}
     </div>
-    </>
   );
 }
 

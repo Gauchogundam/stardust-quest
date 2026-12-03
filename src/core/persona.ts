@@ -27,6 +27,10 @@ export const LOOK_ACCESSORIES = ['✨', '🌸', '🔮', '👑', '🪄', '🌙', 
  */
 export interface Problem {
   id: string;
+  /** PLACEHOLDER: 1 or 2 word title shown big on the card */
+  title: string;
+  /** PLACEHOLDER: 1 or 2 word title of the opposite, saved as the goal feeling */
+  oppositeTitle: string;
   label: string;
   /** the opposite, shown on the back of the card */
   opposite: string;
@@ -34,16 +38,16 @@ export interface Problem {
   line: string;
 }
 export const PROBLEMS: Problem[] = [
-  { id: 'procrastination', label: 'Putting things off', opposite: 'Easy momentum', line: 'Starting feels light, and one small thing leads to the next.' },
-  { id: 'blocks', label: 'Feeling blocked', opposite: 'Flow', line: 'Ideas and energy move through you without a fight.' },
-  { id: 'overwhelm', label: 'Overwhelm', opposite: 'Calm, one thing at a time', line: 'There is room to breathe, and the next step is clear.' },
-  { id: 'pit', label: 'Bottom of the pit', opposite: 'Lifting up', line: 'Each small good moment lifts you a little higher.' },
-  { id: 'worry', label: 'Worrying', opposite: 'Trust', line: 'You feel sure it is working out for you.' },
-  { id: 'fear', label: 'Fear', opposite: 'Feeling powerful', line: 'You know your thoughts and focus are yours to steer.' },
-  { id: 'unworthy', label: 'Not feeling worthy', opposite: 'Feeling worthy', line: 'You belong here, just as you are.' },
-  { id: 'resistance', label: 'I want it, but I can’t', opposite: 'Allowing', line: 'You let good things in and stop holding the door shut.' },
-  { id: 'impatience', label: 'Nothing is changing', opposite: 'Patience and trust', line: 'You enjoy the journey while the good stuff builds.' },
-  { id: 'bad', label: 'Feeling bad, not sure why', opposite: 'Feeling good for no reason', line: 'Good feelings show up first, before anything has to change.' },
+  { id: 'procrastination', title: 'Delay', oppositeTitle: 'Momentum', label: 'Putting things off', opposite: 'Easy momentum', line: 'Starting feels light, and one small thing leads to the next.' },
+  { id: 'blocks', title: 'Blocked', oppositeTitle: 'Flow', label: 'Feeling blocked', opposite: 'Flow', line: 'Ideas and energy move through you without a fight.' },
+  { id: 'overwhelm', title: 'Overwhelm', oppositeTitle: 'Calm', label: 'Overwhelm', opposite: 'Calm, one thing at a time', line: 'There is room to breathe, and the next step is clear.' },
+  { id: 'pit', title: 'Low', oppositeTitle: 'Lift', label: 'Bottom of the pit', opposite: 'Lifting up', line: 'Each small good moment lifts you a little higher.' },
+  { id: 'worry', title: 'Worry', oppositeTitle: 'Trust', label: 'Worrying', opposite: 'Trust', line: 'You feel sure it is working out for you.' },
+  { id: 'fear', title: 'Fear', oppositeTitle: 'Power', label: 'Fear', opposite: 'Feeling powerful', line: 'You know your thoughts and focus are yours to steer.' },
+  { id: 'unworthy', title: 'Unworthy', oppositeTitle: 'Worthy', label: 'Not feeling worthy', opposite: 'Feeling worthy', line: 'You belong here, just as you are.' },
+  { id: 'resistance', title: 'Resistance', oppositeTitle: 'Allowing', label: 'I want it, but I can’t', opposite: 'Allowing', line: 'You let good things in and stop holding the door shut.' },
+  { id: 'impatience', title: 'Impatience', oppositeTitle: 'Patience', label: 'Nothing is changing', opposite: 'Patience and trust', line: 'You enjoy the journey while the good stuff builds.' },
+  { id: 'bad', title: 'Heavy', oppositeTitle: 'Light', label: 'Feeling bad, not sure why', opposite: 'Feeling good for no reason', line: 'Good feelings show up first, before anything has to change.' },
 ];
 
 export interface PersonaLook {
@@ -58,8 +62,10 @@ export interface PersonaState {
   look: PersonaLook;
   /** the problem they picked ('' = not yet) */
   problemId: string;
-  /** the opposite they said yes to: their goal feeling */
+  /** the short title of the opposite they said yes to: their goal feeling (e.g. "Calm") */
   goalFeeling: string;
+  /** the longer wording of that opposite (e.g. "Calm, one thing at a time") */
+  goalLong: string;
   /** walkthrough finished at least once */
   complete: boolean;
 }
@@ -70,6 +76,7 @@ export const emptyPersona = (): PersonaState => ({
   look: { face: LOOK_FACES[0], color: LOOK_COLORS[0], accessory: LOOK_ACCESSORIES[0] },
   problemId: '',
   goalFeeling: '',
+  goalLong: '',
   complete: false,
 });
 
@@ -98,7 +105,7 @@ export function setPersonaLook<S extends HasPersona>(s: S, patch: Partial<Person
 export function confirmGoal<S extends HasPersona>(s: S, problemId: string): S {
   const p = problemById(problemId);
   if (!p) return s;
-  return { ...s, persona: { ...s.persona, problemId: p.id, goalFeeling: p.opposite } };
+  return { ...s, persona: { ...s.persona, problemId: p.id, goalFeeling: p.oppositeTitle, goalLong: p.opposite } };
 }
 
 export function completePersona<S extends HasPersona>(s: S): S {

@@ -10,6 +10,7 @@ import {
   completePersona,
   confirmGoal,
   personaStepReady,
+  planMirrorDay,
   problemById,
   setPersonaLook,
   setPersonaName,
@@ -55,7 +56,8 @@ export function PersonaCard({ edit }: { edit: () => void }) {
           <p className="small muted">{p.abilities.map((id) => ABILITIES.find((a) => a.id === id)?.name).filter(Boolean).join(' · ')}</p>
         </div>
       </div>
-      <p className="small"><strong>Goal feeling:</strong> {p.goalFeeling}{prob ? <span className="muted"> (the opposite of “{prob.label}”)</span> : null}</p>
+      <p className="small"><strong>Goal feeling:</strong> {p.goalFeeling}{prob ? <span className="muted"> (the opposite of {prob.title.toLowerCase()})</span> : null}</p>
+      {p.goalLong && <p className="muted small">{p.goalLong}</p>}
       <button className="btn small" onClick={edit}>Edit persona</button>
     </section>
   );
@@ -94,7 +96,7 @@ export function PersonaFlow() {
     push({ persona: 4 });
   };
   const done = () => {
-    apply((x) => completePersona(x));
+    apply((x) => planMirrorDay(completePersona(x)));
     finishPersona();
   };
 
@@ -168,7 +170,10 @@ export function PersonaFlow() {
             {!pickedProblem && (
               <div className="problem-list">
                 {PROBLEMS.map((pr) => (
-                  <button key={pr.id} className={`problem ${p.problemId === pr.id ? 'on' : ''}`} onClick={() => setPicked(pr.id)}>{pr.label}</button>
+                  <button key={pr.id} className={`problem ${p.problemId === pr.id ? 'on' : ''}`} onClick={() => setPicked(pr.id)}>
+                    <strong>{pr.title}</strong>
+                    <span className="muted small">{pr.label}</span>
+                  </button>
                 ))}
               </div>
             )}
@@ -177,12 +182,13 @@ export function PersonaFlow() {
                 <div className="flip-inner">
                   <div className="flip-face flip-front">
                     <span className="muted small">You picked</span>
-                    <h2>{pickedProblem.label}</h2>
+                    <h2 className="card-title">{pickedProblem.title}</h2>
+                    <p className="small">{pickedProblem.label}</p>
                   </div>
                   <div className="flip-face flip-back" aria-hidden={!flipped}>
-                    <span className="muted small">The opposite of “{pickedProblem.label}” is</span>
-                    <h2 className="opposite">{pickedProblem.opposite}</h2>
-                    <p className="small">{pickedProblem.line}</p>
+                    <span className="muted small">The opposite of {pickedProblem.title.toLowerCase()} is</span>
+                    <h2 className="card-title opposite">{pickedProblem.oppositeTitle}</h2>
+                    <p className="small">{pickedProblem.opposite}. {pickedProblem.line}</p>
                     <strong>Does that feel like what you’re reaching for?</strong>
                     <div className="row flip-actions">
                       <button className="btn primary grow" onClick={yes} tabIndex={flipped ? 0 : -1}>Yes</button>
@@ -201,6 +207,7 @@ export function PersonaFlow() {
             <h1>{p.name || 'Your persona'}</h1>
             <p className="small">{p.abilities.map((id) => `${ABILITIES.find((a) => a.id === id)?.icon ?? ''} ${ABILITIES.find((a) => a.id === id)?.name ?? ''}`).join('  ·  ')}</p>
             <p><strong>Goal feeling:</strong> {p.goalFeeling || '—'}</p>
+            {p.goalLong && <p className="muted small">{p.goalLong}</p>}
             <p className="muted small">The Toolbox will show tools that support this first.</p>
             <button className="btn primary big" disabled={!p.goalFeeling || !p.name.trim() || p.abilities.length === 0} onClick={done}>Done</button>
           </div>

@@ -74,4 +74,18 @@ describe('LocalStorageAdapter', () => {
     expect(loaded?.tools.tool1.starred).toBe(true);
     expect(loaded?.tools.tool39).toBeDefined();
   });
+  it('older persona with a long goal feeling gets the short title and keeps the long text; mirror progress defaults to 0', async () => {
+    const old = JSON.parse(JSON.stringify(createInitialState('2026-12-03')));
+    old.persona = { ...old.persona, name: 'Nova', problemId: 'overwhelm', goalFeeling: 'Calm, one thing at a time', complete: true };
+    delete old.persona.goalLong;
+    delete old.mirror;
+    delete old.day.mirror;
+    mem.set('m', JSON.stringify(old));
+    const loaded = await new LocalStorageAdapter('m').load();
+    expect(loaded?.persona.goalFeeling).toBe('Calm');
+    expect(loaded?.persona.goalLong).toBe('Calm, one thing at a time');
+    expect(loaded?.mirror.completedDays).toBe(0);
+    expect(loaded?.day.mirror.stage).toBe(1);
+    expect(loaded?.day.mirror.actionIds.length).toBeGreaterThan(0);
+  });
 });
