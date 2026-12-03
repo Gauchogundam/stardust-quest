@@ -7,6 +7,7 @@ import { StepSheet } from './ui/StepSheet';
 import { ToolDetail } from './ui/ToolDetail';
 import { Toolbox } from './ui/Toolbox';
 import { Today } from './ui/Today';
+import { Onboarding } from './ui/Onboarding';
 import { Backdrop } from './ui/common';
 import { useGame } from './ui/store';
 
@@ -69,6 +70,7 @@ export default function App() {
       {step && <StepSheet id={step} onClose={() => setStep(null)} onPickTools={startPick} />}
       {toolId && <ToolDetail id={toolId} onClose={() => setToolId(null)} />}
       {eod && <EndOfDay onClose={() => setEod(false)} />}
+      <Onboarding />
     </div>
   );
 }

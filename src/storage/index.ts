@@ -30,11 +30,14 @@ export class LocalStorageAdapter implements StorageAdapter {
         addedTools: Array.isArray(oldDay.addedTools) ? oldDay.addedTools : [],
       };
       delete (day as { spellToolId?: unknown }).spellToolId;
+      // Round 3: the pasted music link is gone (replaced by the track list).
+      const settings = { ...defaultSettings, ...data.settings } as GameState['settings'] & { musicUrl?: unknown };
+      delete settings.musicUrl;
       return {
         ...base,
         ...data,
         day,
-        settings: { ...defaultSettings, ...data.settings },
+        settings,
         tools: { ...base.tools, ...data.tools },
         lifetime: { ...base.lifetime, ...data.lifetime },
       } as GameState;

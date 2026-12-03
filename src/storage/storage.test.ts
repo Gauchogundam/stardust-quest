@@ -42,4 +42,18 @@ describe('LocalStorageAdapter', () => {
     expect(loaded?.settings.themeOverride).toBe('auto');
     expect((loaded?.day as unknown as Record<string, unknown>).spellToolId).toBeUndefined();
   });
+  it('migrates a round-2 save: pasted music link dropped, track pick empty, progress kept', async () => {
+    const s = createInitialState('2026-12-01');
+    const old = JSON.parse(JSON.stringify({ ...s, level: 3, totalJoules: 77 }));
+    delete old.settings.musicTrackId;
+    old.settings.musicUrl = 'https://youtu.be/dQw4w9WgXcQ';
+    old.day.steps.elixir.status = 'started';
+    mem.set('k', JSON.stringify(old));
+    const loaded = await new LocalStorageAdapter('k').load();
+    expect(loaded?.settings.musicTrackId).toBe('');
+    expect((loaded?.settings as unknown as Record<string, unknown>).musicUrl).toBeUndefined();
+    expect(loaded?.level).toBe(3);
+    expect(loaded?.totalJoules).toBe(77);
+    expect(loaded?.day.steps.elixir.status).toBe('started');
+  });
 });

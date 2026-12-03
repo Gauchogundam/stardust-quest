@@ -49,7 +49,7 @@ export const defaultSettings: Settings = {
   fastTimers: false,
   ignoreStardustCost: false,
   combineMomentumMovement: false,
-  musicUrl: '',
+  musicTrackId: '',
   themeOverride: 'auto',
 };
 
@@ -137,10 +137,16 @@ export function isVersionUnlocked(level: number, version: Version): boolean {
 
 export const unlockLevelOf = (version: Version) => VERSIONS.find((x) => x.id === version)?.unlockLevel ?? 1;
 
-/** Pick a version: only unlocked ones (earlier ones always stay selectable), and only before the step begins. */
+/**
+ * Pick a version: only unlocked ones (earlier ones always stay selectable).
+ * Allowed any time before the step is done. Switching after Begin takes the step back to "not begun":
+ * the timer progress resets, what you typed or ticked is kept, and stardust already earned is kept.
+ */
 export function selectVersion(s: GameState, id: StepId, version: Version): GameState {
-  if (locked(s) || s.day.steps[id].status !== 'idle' || !isVersionUnlocked(s.level, version)) return s;
-  return patchStep(s, id, { version });
+  const st = s.day.steps[id];
+  if (locked(s) || st.status === 'done' || !isVersionUnlocked(s.level, version)) return s;
+  if (st.version === version) return s;
+  return patchStep(s, id, { version, status: 'idle', progress: 0 });
 }
 
 export function canStart(s: GameState, id: StepId): boolean {
@@ -217,6 +223,21 @@ export function completeStep(s: GameState, id: StepId): GameState {
   if (!canComplete(s, id)) return s;
   return patchStep(s, id, { status: 'done' });
 }
+
+/**
+ * "Mark as done": the user did this outside the app (no timer). Gives the same completion credit as finishing it
+ * in the app: the step is done, timed steps are filled to their target (Meditate also fills its stardust),
+ * and no stardust is needed. Works from any not-done state, with any version.
+ */
+export function markStepDone(s: GameState, id: StepId): GameState {
+  const st = s.day.steps[id];
+  if (locked(s) || st.status === 'done') return s;
+  const begun = st.status === 'idle' ? patchStep(s, id, { status: 'started' }) : s;
+  if (id === 'meditate' || id === 'momentum') return addTimedProgress(begun, id, stepTarget(begun, id) - begun.day.steps[id].progress);
+  return patchStep(begun, id, { status: 'done' });
+}
+
+export const canMarkDone = (s: GameState, id: StepId) => !locked(s) && s.day.steps[id].status !== 'done';
 
 /** Add or remove a tool from today's Spell of the Day (up to SPELL_MAX_TOOLS, unlocked tools only). */
 export function toggleSpellTool(s: GameState, toolId: string): GameState {

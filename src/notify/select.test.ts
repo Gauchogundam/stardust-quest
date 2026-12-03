@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildNotice, currentReminder, inQuietHours, localTime, type ReminderRow } from '../../supabase/functions/_shared/select';
+import { MORNING_BODY, MORNING_TITLE, buildNotice, currentReminder, inQuietHours, localTime, planPush, toMinutes, type ReminderRow } from '../../supabase/functions/_shared/select';
 
 const D = '2026-12-02';
 const mk = (id: string, pos: number, o: Partial<ReminderRow> = {}): ReminderRow => ({ card_id: id, title: id.toUpperCase(), bell_on: true, done: false, position: pos, for_date: D, ...o });
-const local = { hour: 12, date: D };
+const local = { hour: 12, minute: 0, date: D };
 const opts = { tz: 'America/Regina', quietStart: 22, quietEnd: 8, enabled: true };
 // 18:00 UTC = 12:00 in Regina (UTC-6)
 const noon = new Date('2026-12-02T18:00:00Z');
@@ -21,8 +21,8 @@ describe('quiet hours', () => {
     expect(inQuietHours(5, 6, 6)).toBe(false);
   });
   it('uses the device time zone', () => {
-    expect(localTime(noon, 'America/Regina')).toEqual({ hour: 12, date: D });
-    expect(localTime(new Date('2026-12-03T03:00:00Z'), 'America/Regina')).toEqual({ hour: 21, date: D });
+    expect(localTime(noon, 'America/Regina')).toEqual({ hour: 12, minute: 0, date: D });
+    expect(localTime(new Date('2026-12-03T03:00:00Z'), 'America/Regina')).toEqual({ hour: 21, minute: 0, date: D });
     expect(localTime(noon, 'Not/AZone').hour).toBe(18);
   });
 });
@@ -76,4 +76,78 @@ describe('notice', () => {
     expect(buildNotice(cards, new Date('2026-12-03T05:00:00Z'), opts)).toBeNull(); // 23:00 Regina
   });
   it('master off sends nothing', () => expect(buildNotice(cards, noon, { ...opts, enabled: false })).toBeNull());
+});
+
+describe('morning message and day start (round 3)', () => {
+  const cards = [mk('meditate', 0), mk('momentum', 1)];
+  // Regina is UTC-6: 08:00 local = 14:00Z
+  const at = (hhmm: string) => new Date(Date.UTC(2026, 11, 2, Number(hhmm.slice(0, 2)) + 6, Number(hhmm.slice(3))));
+  const o = { ...opts, dayStart: '08:00', dayEnd: '22:00', lastMorning: null, lastHourly: null };
+
+  it('sends exactly the agreed words at the day-start time', () => {
+    const p = planPush(cards, at('08:00'), o);
+    expect(p?.kind).toBe('morning');
+    expect(p?.notice.title).toBe('Good morning');
+    expect(p?.notice.body).toBe("Whenever you're ready, find a quiet comfortable place to sit. You'll need five minutes.");
+    expect(MORNING_TITLE).toBe('Good morning');
+    expect(MORNING_BODY).toContain('five minutes');
+    expect(p?.claim).toEqual({ last_morning: D });
+  });
+  it('fires once per day: not again once claimed, but again tomorrow', () => {
+    expect(planPush(cards, at('08:00'), { ...o, lastMorning: D })?.kind).not.toBe('morning');
+    expect(planPush(cards, at('08:15'), { ...o, lastMorning: D })).toBeNull();
+    expect(planPush(cards, new Date('2026-12-03T14:00:00Z'), { ...o, lastMorning: D })?.kind).toBe('morning');
+  });
+  it('not before the day start; a late cron tick still delivers within the hour; not after', () => {
+    expect(planPush(cards, at('07:45'), o)).toBeNull();
+    expect(planPush(cards, at('08:30'), { ...o, dayStart: '08:30' })?.kind).toBe('morning');
+    expect(planPush(cards, at('08:45'), { ...o, dayStart: '08:30' })?.kind).toBe('morning');
+    expect(planPush(cards, at('09:45'), { ...o, dayStart: '08:30' })).toBeNull();
+  });
+  it('day start inside the old quiet hours still gets its morning message', () => {
+    expect(planPush(cards, at('06:00'), { ...o, dayStart: '06:00', quietStart: 22, quietEnd: 8 })?.kind).toBe('morning');
+  });
+  it('no day start set means no morning message', () => {
+    expect(planPush(cards, at('08:00'), { ...o, dayStart: null })?.kind).toBe('hourly'); // only the plain hourly reminder
+  });
+  it('hourly reminders start AFTER the day start, never at it', () => {
+    const late = { ...o, dayStart: '10:00', quietStart: 22, quietEnd: 8, lastMorning: D };
+    expect(planPush(cards, at('09:00'), late)).toBeNull(); // before day start
+    expect(planPush(cards, at('10:00'), late)).toBeNull(); // the start itself belongs to the morning message
+    expect(planPush(cards, at('11:00'), late)?.notice.body).toBe('Time for: MEDITATE');
+  });
+  it('no hourly nudge right after the morning message, even on an off-grid tick', () => {
+    expect(planPush(cards, at('08:05'), { ...o, lastMorning: D })).toBeNull();
+    expect(planPush(cards, at('08:10'), { ...o, dayStart: '08:30', lastMorning: null })).toBeNull();
+    expect(planPush(cards, at('09:00'), { ...o, dayStart: '08:30', lastMorning: D })?.kind).toBe('hourly');
+  });
+  it('hourly stops at the day end', () => {
+    expect(planPush(cards, at('21:00'), { ...o, lastMorning: D })?.kind).toBe('hourly');
+    expect(planPush(cards, at('22:00'), { ...o, lastMorning: D })).toBeNull();
+    expect(planPush(cards, at('20:00'), { ...o, dayEnd: '20:00', lastMorning: D })).toBeNull();
+  });
+  it('hourly goes out once per hour and only in the first 15 minutes (cron ticks every 15)', () => {
+    const base = { ...o, lastMorning: D };
+    expect(planPush(cards, at('12:00'), base)?.claim).toEqual({ last_hourly: `${D}T12` });
+    expect(planPush(cards, at('12:00'), { ...base, lastHourly: `${D}T12` })).toBeNull();
+    expect(planPush(cards, at('12:15'), base)).toBeNull();
+    expect(planPush(cards, at('12:30'), base)).toBeNull();
+    expect(planPush(cards, at('13:00'), { ...base, lastHourly: `${D}T12` })?.kind).toBe('hourly');
+  });
+  it('a done card stops its reminder: the next undone card is named, nothing when all are done', () => {
+    const base = { ...o, lastMorning: D };
+    const doneFirst = [mk('meditate', 0, { done: true }), mk('momentum', 1)];
+    expect(planPush(doneFirst, at('12:00'), base)?.notice.body).toBe('Time for: MOMENTUM');
+    expect(planPush([mk('meditate', 0, { done: true }), mk('momentum', 1, { done: true })], at('12:00'), base)).toBeNull();
+  });
+  it('master switch off sends neither', () => {
+    expect(planPush(cards, at('08:00'), { ...o, enabled: false })).toBeNull();
+  });
+  it('toMinutes reads HH:MM and HH:MM:SS (the database returns seconds)', () => {
+    expect(toMinutes('08:30:00')).toBe(510);
+    expect(toMinutes('08:30')).toBe(510);
+    expect(toMinutes(null)).toBeNull();
+    expect(toMinutes('25:00')).toBeNull();
+  });
+  it('old hourly helper still works', () => expect(buildNotice(cards, noon, opts)?.card_id).toBe('meditate'));
 });

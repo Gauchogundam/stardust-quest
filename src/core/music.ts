@@ -1,50 +1,45 @@
-// Turns a pasted YouTube / Spotify link into something the app can embed.
-// YouTube is the main option (the app can stop it when the timer ends, via the IFrame API).
-// Spotify is a second option; its embed cannot be controlled from outside.
+// Momentum music: a short pick list of royalty-free, human-made placeholder tracks bundled with the app
+// (files live in public/music). Credits are shown in the app and listed in CREDITS.md.
 
-export type MusicEmbed =
-  | { kind: 'youtube'; videoId?: string; playlistId?: string; src: string }
-  | { kind: 'spotify'; src: string }
-  | { kind: 'invalid'; reason: string };
-
-const YT_ID = /^[A-Za-z0-9_-]{11}$/;
-const YT_LIST = /^[A-Za-z0-9_-]{10,60}$/;
-const NOCOOKIE = 'https://www.youtube-nocookie.com/embed';
-
-function yt(videoId?: string, playlistId?: string): MusicEmbed {
-  const src = videoId
-    ? `${NOCOOKIE}/${videoId}${playlistId ? `?list=${encodeURIComponent(playlistId)}` : ''}`
-    : `${NOCOOKIE}/videoseries?list=${encodeURIComponent(playlistId!)}`;
-  return { kind: 'youtube', videoId, playlistId, src };
+export interface MusicTrack {
+  id: string;
+  title: string;
+  artist: string;
+  /** file name inside public/music */
+  file: string;
+  seconds: number;
+  license: string;
+  licenseUrl: string;
+  sourceUrl: string;
 }
 
-export function parseMusicLink(input: string): MusicEmbed {
-  const raw = input.trim();
-  if (!raw) return { kind: 'invalid', reason: 'empty' };
-  let url: URL;
-  try {
-    url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
-  } catch {
-    return { kind: 'invalid', reason: 'not a link' };
-  }
-  const host = url.hostname.replace(/^www\.|^m\.|^music\./, '');
-  const list = url.searchParams.get('list');
-  const playlistId = list && YT_LIST.test(list) ? list : undefined;
+const CC_BY = 'Creative Commons Attribution 4.0 (CC BY 4.0)';
+const CC_BY_URL = 'https://creativecommons.org/licenses/by/4.0/';
+const inc = (file: string) => `https://incompetech.com/music/royalty-free/mp3-royaltyfree/${encodeURIComponent(file)}`;
 
-  if (host === 'youtu.be') {
-    const id = url.pathname.slice(1).split('/')[0];
-    if (YT_ID.test(id)) return yt(id, playlistId);
-  }
-  if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
-    const v = url.searchParams.get('v');
-    if (url.pathname === '/playlist' && playlistId) return yt(undefined, playlistId);
-    if (v && YT_ID.test(v)) return yt(v, playlistId);
-    const m = url.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})/);
-    if (m) return yt(m[1], playlistId);
-  }
-  if (host === 'open.spotify.com') {
-    const m = url.pathname.match(/^\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/);
-    if (m) return { kind: 'spotify', src: `https://open.spotify.com/embed/${m[1]}/${m[2]}` };
-  }
-  return { kind: 'invalid', reason: 'not a YouTube or Spotify link' };
-}
+const t = (id: string, title: string, seconds: number): MusicTrack => ({
+  id,
+  title,
+  artist: 'Kevin MacLeod (incompetech.com)',
+  file: `${id}.mp3`,
+  seconds,
+  license: CC_BY,
+  licenseUrl: CC_BY_URL,
+  sourceUrl: inc(`${title}.mp3`),
+});
+
+export const MUSIC_TRACKS: MusicTrack[] = [
+  t('carefree', 'Carefree', 205),
+  t('happy-bee', 'Happy Bee', 180), // trimmed to 3:00 with a fade-out to keep the app small
+  t('fluffing-a-duck', 'Fluffing a Duck', 67),
+  t('wallpaper', 'Wallpaper', 220),
+  t('jaunty-gumption', 'Jaunty Gumption', 118),
+  t('life-of-riley', 'Life of Riley', 235),
+  t('funkorama', 'Funkorama', 201),
+  t('beachfront-celebration', 'Beachfront Celebration', 187),
+];
+
+export const trackById = (id: string) => MUSIC_TRACKS.find((x) => x.id === id);
+
+/** The credit line shown in the app, as the license asks. */
+export const creditLine = (x: MusicTrack) => `"${x.title}" by ${x.artist}. Licensed under ${x.license}.`;

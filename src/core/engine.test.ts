@@ -5,8 +5,10 @@ import {
   rollover, selectVersion, setStepData, startStep, starTool, wandCharged, updateSettings, renameSection, stepsDone,
 } from './engine';
 import { REWARD_TYPES, STEP_IDS } from './types';
-import { joulesForLevel, TOOL_IDS, SPELL_MAX_TOOLS, STAR_NOTE_MAX, VERSIONS, DAY_STARTS_HOUR, NIGHT_STARTS_HOUR } from './rules';
-import { parseMusicLink } from './music';
+import { STEP_RULES, TOOL_COST, joulesForLevel, TOOL_IDS, SPELL_MAX_TOOLS, STAR_NOTE_MAX, VERSIONS, DAY_STARTS_HOUR, NIGHT_STARTS_HOUR } from './rules';
+import { MUSIC_TRACKS, trackById, creditLine } from './music';
+import { canMarkDone, markStepDone, stepTarget } from './engine';
+import { existsSync, statSync } from 'node:fs';
 import { resolveThemeMode } from './theme';
 
 const fresh = () => createInitialState('2026-12-01');
@@ -43,26 +45,93 @@ describe('meditate / stardust', () => {
     const s = addTimedProgress(meditateFull(), 'meditate', 9999);
     expect(s.day.stardust).toBeLessThanOrEqual(100.0001);
   });
-  it('version cannot change after beginning', () => {
-    const s = startStep(fresh(), 'meditate');
-    expect(selectVersion(s, 'meditate', 'long').day.steps.meditate.version).toBe('short');
+  it('version can change after beginning: back to Begin, progress reset, stardust kept', () => {
+    let s = startStep(fresh(), 'meditate');
+    s = addTimedProgress(s, 'meditate', 60);
+    const earned = s.day.stardust;
+    s = selectVersion(s, 'meditate', 'long');
+    const m = s.day.steps.meditate;
+    expect(m.version).toBe('long');
+    expect(m.status).toBe('idle');
+    expect(m.progress).toBe(0);
+    expect(s.day.stardust).toBeCloseTo(earned);
+    expect(startStep(s, 'meditate').day.steps.meditate.status).toBe('started');
+  });
+  it('a finished step stays locked to its version', () => {
+    const s = meditateFull();
+    expect(selectVersion(s, 'meditate', 'short').day.steps.meditate.version).toBe('long');
+  });
+  it('switching keeps what was ticked or typed', () => {
+    let s = startStep(fresh(), 'elixir');
+    s = setStepData(s, 'elixir', 'water', true);
+    s = selectVersion(s, 'elixir', 'long');
+    expect(s.day.steps.elixir.data.water).toBe(true);
+    expect(s.day.steps.elixir.status).toBe('idle');
   });
 });
 
-describe('stardust costs', () => {
-  it('blocks a step without enough stardust, allows after meditating', () => {
-    expect(canStart(fresh(), 'momentum')).toBe(false);
-    expect(startStep(fresh(), 'momentum').day.steps.momentum.status).toBe('idle');
-    const s = meditateFull();
-    expect(canStart(s, 'momentum')).toBe(true);
-    const after = startStep(s, 'momentum');
-    expect(after.day.stardust).toBeCloseTo(90);
-    expect(after.lifetime.stardustSpent).toBe(10);
+describe('no stardust costs (round 3)', () => {
+  it('every step starts with zero stardust, nothing is spent', () => {
+    for (const id of STEP_IDS) {
+      expect(STEP_RULES[id].cost).toBe(0);
+      expect(canStart(fresh(), id)).toBe(true);
+      const s = startStep(fresh(), id);
+      expect(s.day.steps[id].status).toBe('started');
+      expect(s.day.stardust).toBe(0);
+      expect(s.lifetime.stardustSpent).toBe(0);
+    }
   });
-  it('tester setting ignores cost', () => {
-    const s = updateSettings(fresh(), { ignoreStardustCost: true });
-    expect(startStep(s, 'momentum').day.steps.momentum.status).toBe('started');
-    expect(startStep(s, 'momentum').day.stardust).toBe(0);
+  it('every version of every step can be started (level-gated ones once unlocked)', () => {
+    for (const id of STEP_IDS) for (const v of VERSIONS) {
+      let s = { ...fresh(), level: v.unlockLevel };
+      s = selectVersion(s, id, v.id);
+      expect(startStep(s, id).day.steps[id].status).toBe('started');
+    }
+  });
+  it('stardust is still earned and tracked', () => {
+    const s = meditateFull();
+    expect(s.day.stardust).toBeCloseTo(100);
+    expect(s.lifetime.stardustEarned).toBeCloseTo(100);
+    expect(startStep(s, 'momentum').day.stardust).toBeCloseTo(100); // starting spends nothing
+  });
+  it('extra tools cost nothing either', () => {
+    expect(TOOL_COST).toBe(0);
+    const s = completeTool(addToToday(fresh(), 'tool1', true), 'tool1');
+    expect(s.day.toolsDone).toEqual(['tool1']);
+    expect(s.day.stardust).toBe(0);
+  });
+});
+
+describe('mark as done (did it outside the app)', () => {
+  it('works from idle with no timer, for every step, and gives the same joules as finishing in the app', () => {
+    for (const id of STEP_IDS) {
+      const s = markStepDone(fresh(), id);
+      expect(s.day.steps[id].status).toBe('done');
+      expect(dayJoules(s).base).toBe(5);
+      expect(canMarkDone(s, id)).toBe(false);
+    }
+  });
+  it('same credit as the timer: Meditate fills progress and the stardust bar; Momentum charges the wand (2x)', () => {
+    const m = markStepDone(fresh(), 'meditate');
+    expect(m.day.steps.meditate.progress).toBe(stepTarget(m, 'meditate'));
+    const timed = addTimedProgress(startStep(fresh(), 'meditate'), 'meditate', 5 * 60);
+    expect(m.day.stardust).toBeCloseTo(timed.day.stardust);
+    expect(m.lifetime.stardustEarned).toBeCloseTo(timed.lifetime.stardustEarned);
+    const w = markStepDone(fresh(), 'momentum');
+    expect(wandCharged(w)).toBe(true);
+    expect(dayJoules(markStepDone(w, 'elixir'))).toEqual({ base: 10, multiplier: 2, total: 20 });
+  });
+  it('works mid-timer, keeps the chosen version, and is a no-op when done or after the day ended', () => {
+    let s = selectVersion(fresh(), 'meditate', 'long');
+    s = addTimedProgress(startStep(s, 'meditate'), 'meditate', 120);
+    s = markStepDone(s, 'meditate');
+    expect(s.day.steps.meditate).toMatchObject({ status: 'done', version: 'long', progress: 15 * 60 });
+    expect(dayJoules(s).base).toBe(10);
+    expect(markStepDone(s, 'meditate')).toBe(s);
+    expect(markStepDone(endDay(fresh()), 'elixir').day.steps.elixir.status).toBe('idle');
+  });
+  it('a done step shows up as done for the reminder sync', () => {
+    expect(stepsDone(markStepDone(fresh(), 'spell'))).toBe(1);
   });
 });
 
@@ -183,7 +252,7 @@ describe('toolbox', () => {
     const n = rollover(s, '2026-12-02');
     expect(dayTools(n)).toEqual(['tool1']);
   });
-  it('extra tools can be done once per day, cost stardust, earn joules', () => {
+  it('extra tools can be done once per day, earn joules', () => {
     let s = updateSettings(addToToday(pinTool(fresh(), 'tool1', true), 'tool2', true), { ignoreStardustCost: true });
     s = completeTool(s, 'tool1');
     s = completeTool(s, 'tool2');
@@ -345,18 +414,26 @@ describe('days', () => {
   });
 });
 
-describe('music link parsing', () => {
-  it.each([
-    ['https://www.youtube.com/watch?v=dQw4w9WgXcQ', { kind: 'youtube', videoId: 'dQw4w9WgXcQ', playlistId: undefined, src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' }],
-    ['https://youtu.be/dQw4w9WgXcQ?si=abc', { kind: 'youtube', videoId: 'dQw4w9WgXcQ', src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' }],
-    ['https://www.youtube.com/playlist?list=PLabcdefghij123', { kind: 'youtube', videoId: undefined, playlistId: 'PLabcdefghij123', src: 'https://www.youtube-nocookie.com/embed/videoseries?list=PLabcdefghij123' }],
-    ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabcdefghij123', { kind: 'youtube', videoId: 'dQw4w9WgXcQ', playlistId: 'PLabcdefghij123' }],
-    ['https://music.youtube.com/watch?v=dQw4w9WgXcQ', { kind: 'youtube', videoId: 'dQw4w9WgXcQ' }],
-    ['https://open.spotify.com/playlist/37i9dQZF1DX0XUsuxWHRQd?si=x', { kind: 'spotify', src: 'https://open.spotify.com/embed/playlist/37i9dQZF1DX0XUsuxWHRQd' }],
-    ['open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC', { kind: 'spotify', src: 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC' }],
-  ])('%s', (input, expected) => expect(parseMusicLink(input)).toMatchObject(expected));
-  it.each(['', 'hello', 'https://example.com/x', 'https://youtube.com/watch?v=bad', 'https://youtube.com/playlist?list=x'])('rejects %s', (i) =>
-    expect(parseMusicLink(i).kind).toBe('invalid'));
+describe('momentum music list', () => {
+  it('6-10 tracks with unique ids, credits and a real bundled file', () => {
+    expect(MUSIC_TRACKS.length).toBeGreaterThanOrEqual(6);
+    expect(MUSIC_TRACKS.length).toBeLessThanOrEqual(10);
+    expect(new Set(MUSIC_TRACKS.map((x) => x.id)).size).toBe(MUSIC_TRACKS.length);
+    let bytes = 0;
+    for (const x of MUSIC_TRACKS) {
+      expect(x.artist && x.license && x.licenseUrl && x.sourceUrl.startsWith('https://')).toBeTruthy();
+      expect(creditLine(x)).toContain(x.title);
+      const f = `public/music/${x.file}`;
+      expect(existsSync(f)).toBe(true);
+      bytes += statSync(f).size;
+      expect(trackById(x.id)).toBe(x);
+    }
+    expect(bytes).toBeLessThan(25 * 1024 * 1024);
+  });
+  it('no paste-a-link setting any more', () => {
+    expect('musicUrl' in fresh().settings).toBe(false);
+    expect(fresh().settings.musicTrackId).toBe('');
+  });
 });
 
 describe('sanity', () => {

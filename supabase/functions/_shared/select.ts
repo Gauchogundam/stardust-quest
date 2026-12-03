@@ -11,6 +11,7 @@ export interface ReminderRow {
 
 export interface LocalTime {
   hour: number;
+  minute: number;
   date: string; // 'YYYY-MM-DD'
 }
 
@@ -18,13 +19,13 @@ export interface LocalTime {
 export function localTime(at: Date, tz: string): LocalTime {
   let fmt: Intl.DateTimeFormat;
   try {
-    fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+    fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   } catch {
-    fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
+    fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   }
   const p: Record<string, string> = {};
   for (const x of fmt.formatToParts(at)) p[x.type] = x.value;
-  return { hour: Number(p.hour) % 24, date: `${p.year}-${p.month}-${p.day}` };
+  return { hour: Number(p.hour) % 24, minute: Number(p.minute), date: `${p.year}-${p.month}-${p.day}` };
 }
 
 /** Quiet window [start, end) in local hours; wraps midnight (22 -> 8). start === end means no quiet hours. */
@@ -59,16 +60,67 @@ export interface Notice {
   card_id: string;
 }
 
-/** One notification for this hour naming the current card, or null when nothing is due or it is quiet time. */
-export function buildNotice(
-  rows: ReminderRow[],
-  at: Date,
-  opts: { tz: string; quietStart: number; quietEnd: number; enabled: boolean },
-): Notice | null {
-  if (!opts.enabled) return null;
-  const local = localTime(at, opts.tz);
-  if (inQuietHours(local.hour, opts.quietStart, opts.quietEnd)) return null;
+export const MORNING_TITLE = 'Good morning';
+export const MORNING_BODY = "Whenever you're ready, find a quiet comfortable place to sit. You'll need five minutes.";
+/** The morning push may go out up to this long after the day-start time (covers a late cron tick), never later. */
+export const MORNING_WINDOW_MIN = 60;
+/** The cron ticks every 15 minutes; the hourly nudge only goes out in the first 15 minutes of an hour. */
+export const HOURLY_SLOT_MIN = 15;
+
+/** 'HH:MM' or 'HH:MM:SS' -> minutes since midnight, or null. */
+export function toMinutes(t: string | null | undefined): number | null {
+  const m = typeof t === 'string' ? t.match(/^([01]\d|2[0-3]):([0-5]\d)/) : null;
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+export interface PushOpts {
+  tz: string;
+  quietStart: number;
+  quietEnd: number;
+  enabled: boolean;
+  dayStart?: string | null;
+  dayEnd?: string | null;
+  /** local date the morning push was last sent */
+  lastMorning?: string | null;
+  /** local 'YYYY-MM-DDTHH' of the last hourly push */
+  lastHourly?: string | null;
+}
+
+export type Plan =
+  | { kind: 'morning'; notice: Notice; claim: { last_morning: string } }
+  | { kind: 'hourly'; notice: Notice; claim: { last_hourly: string } };
+
+/**
+ * What (if anything) to send to one device at this moment.
+ * Morning: once per local day, from the day-start time until MORNING_WINDOW_MIN later.
+ * Hourly: first 15 minutes of an hour, strictly after the day start, before the day end, outside quiet hours,
+ *         only once per hour, naming the one current card.
+ */
+export function planPush(rows: ReminderRow[], at: Date, o: PushOpts): Plan | null {
+  if (!o.enabled) return null;
+  const local = localTime(at, o.tz);
+  const now = local.hour * 60 + local.minute;
+  const start = toMinutes(o.dayStart);
+  const end = toMinutes(o.dayEnd);
+
+  if (start !== null && now >= start && now < start + MORNING_WINDOW_MIN && o.lastMorning !== local.date) {
+    return { kind: 'morning', notice: { title: MORNING_TITLE, body: MORNING_BODY, card_id: 'morning' }, claim: { last_morning: local.date } };
+  }
+
+  if (local.minute >= HOURLY_SLOT_MIN) return null;
+  // Hourly nudges begin with the first hour slot after the day start; the start's own hour belongs to the morning message.
+  if (start !== null && local.hour * 60 <= start) return null;
+  if (end !== null && now >= end) return null;
+  if (inQuietHours(local.hour, o.quietStart, o.quietEnd)) return null;
+  const key = `${local.date}T${String(local.hour).padStart(2, '0')}`;
+  if (o.lastHourly === key) return null;
   const cur = currentReminder(rows, local);
   if (!cur) return null;
-  return { title: 'Stardust Quest', body: `Time for: ${cur.title}`, card_id: cur.card_id };
+  return { kind: 'hourly', notice: { title: 'Stardust Quest', body: `Time for: ${cur.title}`, card_id: cur.card_id }, claim: { last_hourly: key } };
+}
+
+/** Back-compat helper for the hourly path only (no day start/end, no once-per-hour memory). */
+export function buildNotice(rows: ReminderRow[], at: Date, opts: { tz: string; quietStart: number; quietEnd: number; enabled: boolean }): Notice | null {
+  const p = planPush(rows, at, { ...opts, dayStart: null, dayEnd: null });
+  return p && p.kind === 'hourly' ? p.notice : null;
 }

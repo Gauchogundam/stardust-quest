@@ -31,7 +31,7 @@ export interface Labels {
   wandLabel: string;
   multiplierOn: string;
   multiplierOff: string;
-  doTool: (cost: number) => string;
+  doTool: string;
   toolDone: string;
   endMyDay: string;
   dayCompleteBanner: string;
@@ -55,10 +55,6 @@ export interface Labels {
   spellPickDone: string;
   spellChoose: string;
   spellChosen: string;
-  musicUse: string;
-  musicEmbedError: string;
-  musicYoutubeHint: string;
-  spotifyNote: string;
   pillAll: string;
   pillStarred: string;
   pillLocked: string;
@@ -76,11 +72,44 @@ export interface Labels {
   themeAuto: string;
   themeDay: string;
   themeNight: string;
-  begin: (cost: number) => string;
-  notEnoughStardust: (need: number) => string;
+  begin: string;
   stepDone: string;
   earned: (base: number, mult: number, total: number) => string;
-  markDone: string;
+  markDone: string; // finish a step whose goal is met
+  markAsDone: string; // "Mark as done": did it outside the app
+  markAsDoneHint: string;
+  versionSwitchNote: string;
+  energyPopupTitle: string;
+  energyPopupBody: string;
+  wandPopupTitle: string;
+  wandPopupBody: string;
+  popupClose: string;
+  musicPick: string;
+  musicPlay: string;
+  musicPause: string;
+  musicNowPlaying: string;
+  musicChoose: string;
+  musicCreditsTitle: string;
+  musicCreditsIntro: string;
+  yourDayTitle: string;
+  yourDayHelp: string;
+  dayStartLabel: string;
+  dayEndLabel: string;
+  daySetButton: string;
+  dayClearButton: string;
+  dayNotSet: string;
+  obWelcomeTitle: string;
+  obWelcomeBody: string;
+  obStartTitle: string;
+  obStartHelp: string;
+  obEndTitle: string;
+  obEndHelp: string;
+  obRemindTitle: string;
+  obRemindBody: string;
+  obNext: string;
+  obLater: string;
+  obFinish: string;
+  obTurnOn: string;
   close: string;
   stepTodo: string;
   stepInProgress: string;
@@ -92,10 +121,6 @@ export interface Labels {
   fastTimerNote: string;
   // momentum
   musicTitle: string;
-  musicPlaceholder: string;
-  musicClear: string;
-  musicInvalid: string;
-  musicNone: string;
   wandHint: string;
   chargeStart: string;
   chargePause: string;
@@ -154,7 +179,6 @@ export interface Labels {
   meTitle: string;
   totalJoules: string;
   lifetimeEarned: string;
-  lifetimeSpent: string;
   starsCaught: string;
   rewardsTitle: string;
   rewardsEmpty: string;
@@ -163,8 +187,6 @@ export interface Labels {
   testerNote: string;
   settingFast: string;
   settingFastHelp: string;
-  settingIgnore: string;
-  settingIgnoreHelp: string;
   settingCombine: string;
   settingCombineHelp: string;
   settingNewDay: string;

@@ -3,7 +3,8 @@ import { joulesForLevel, unopenedChests, updateSettings, type ThemeOverride } fr
 import { skins } from '../skins';
 import { Gauge, Segmented } from './common';
 import { useGame } from './store';
-import { ReminderSettings } from './notify';
+import { Credits } from './StepSheet';
+import { MyDay, ReminderSettings } from './notify';
 
 export function Me({ openEnd }: { openEnd: () => void }) {
   const { state: s, skin, apply, resetData, forceNewDay } = useGame();
@@ -27,7 +28,6 @@ export function Me({ openEnd }: { openEnd: () => void }) {
       <section className="card stats">
         <div><span>{skin.icons.joule}</span><strong>{s.totalJoules}</strong><em>{L.totalJoules}</em></div>
         <div><span>{skin.icons.stardust}</span><strong>{Math.round(s.lifetime.stardustEarned)}</strong><em>{L.lifetimeEarned}</em></div>
-        <div><span>🔥</span><strong>{Math.round(s.lifetime.stardustSpent)}</strong><em>{L.lifetimeSpent}</em></div>
         <div><span>{skin.icons.star}</span><strong>{s.stars.length}</strong><em>{L.starsCaught}</em></div>
       </section>
 
@@ -50,6 +50,11 @@ export function Me({ openEnd }: { openEnd: () => void }) {
         </ul>
       </section>
 
+      <MyDay />
+      <section className="card">
+        <h2>🎵 {L.musicCreditsTitle}</h2>
+        <Credits />
+      </section>
       <ReminderSettings />
 
       <section className="card">
@@ -59,10 +64,6 @@ export function Me({ openEnd }: { openEnd: () => void }) {
         <label className="setting">
           <input type="checkbox" checked={s.settings.fastTimers} onChange={(e) => apply((x) => updateSettings(x, { fastTimers: e.target.checked }))} />
           <span><strong>{L.settingFast}</strong><em>{L.settingFastHelp}</em></span>
-        </label>
-        <label className="setting">
-          <input type="checkbox" checked={s.settings.ignoreStardustCost} onChange={(e) => apply((x) => updateSettings(x, { ignoreStardustCost: e.target.checked }))} />
-          <span><strong>{L.settingIgnore}</strong><em>{L.settingIgnoreHelp}</em></span>
         </label>
         <div className="setting-block">
           <strong>{L.settingTheme}</strong>

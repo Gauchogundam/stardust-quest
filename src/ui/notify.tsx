@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { todaysCards } from '../notify/cards';
-import { hourLabel, loadPrefs, savePrefs, type NotifyPrefs } from '../notify/prefs';
+import { DEFAULT_DAY_END, DEFAULT_DAY_START, hourLabel, loadPrefs, savePrefs, type NotifyPrefs } from '../notify/prefs';
 import { enablePush, isInstalled, permission, registerWorker, syncAll } from '../notify/sync';
 import { useGame, todayDate } from './store';
 
@@ -85,6 +85,37 @@ export function ReminderBanner() {
   );
 }
 
+/** "My day": start and end times. Start = morning message + first hourly reminder; end = no reminders after. */
+export function MyDay() {
+  const { skin } = useGame();
+  const L = skin.labels;
+  const { prefs, setPrefs } = useNotify();
+  const set = !!prefs.dayStart;
+  return (
+    <section className="card">
+      <h2>🌅 {L.yourDayTitle}</h2>
+      <p className="muted small">{L.yourDayHelp}</p>
+      {!set && <p className="muted small">{L.dayNotSet}</p>}
+      {!set && <button className="btn" onClick={() => setPrefs({ dayStart: DEFAULT_DAY_START, dayEnd: prefs.dayEnd ?? DEFAULT_DAY_END, onboarded: true })}>{L.daySetButton}</button>}
+      {set && (
+        <>
+          <div className="day-row">
+            <label>
+              {L.dayStartLabel}
+              <input className="time-input" type="time" value={prefs.dayStart ?? DEFAULT_DAY_START} onChange={(e) => e.target.value && setPrefs({ dayStart: e.target.value })} />
+            </label>
+            <label>
+              {L.dayEndLabel}
+              <input className="time-input" type="time" value={prefs.dayEnd ?? DEFAULT_DAY_END} onChange={(e) => e.target.value && setPrefs({ dayEnd: e.target.value })} />
+            </label>
+          </div>
+          <button className="link small" onClick={() => setPrefs({ dayStart: null, dayEnd: null })}>{L.dayClearButton}</button>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function ReminderSettings() {
   const { prefs, perm, installed, setPrefs, turnOn } = useNotify();
   const hours = Array.from({ length: 24 }, (_, h) => h);
@@ -101,7 +132,7 @@ export function ReminderSettings() {
           <span><strong>Reminders on</strong><em>Master switch for all cards.</em></span>
         </label>
       )}
-      <div className="setting-block">
+      {!(prefs.dayStart && prefs.dayEnd) && <div className="setting-block">
         <strong>Quiet hours</strong>
         <em>No reminders between these times (your phone's time zone).</em>
         <div className="quiet-row">
@@ -113,7 +144,7 @@ export function ReminderSettings() {
             {hours.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
           </select>
         </div>
-      </div>
+      </div>}
       {!installed && <p className="muted small">Tip: for the most reliable reminders, add this app to your Home Screen (Chrome menu ⋮, then Add to Home screen).</p>}
     </section>
   );

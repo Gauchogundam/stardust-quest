@@ -2,7 +2,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, VAPID_PUBLIC_KEY } from './config';
 import type { CardInfo } from './cards';
-import type { NotifyPrefs } from './prefs';
+import { effectiveQuiet, type NotifyPrefs } from './prefs';
 
 let client: SupabaseClient | null = null;
 const sb = () => (client ??= createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'stardust-quest-auth' } }));
@@ -66,7 +66,7 @@ export async function syncAll(prefs: NotifyPrefs, cards: CardInfo[], date: strin
     if (sub) {
       const j = sub.toJSON();
       const { error } = await sb().from('push_subscriptions').upsert(
-        { user_id: uid, endpoint: sub.endpoint, p256dh: j.keys?.p256dh ?? '', auth: j.keys?.auth ?? '', tz: deviceTz(), quiet_start: prefs.quietStart, quiet_end: prefs.quietEnd, enabled: prefs.enabled, updated_at: new Date().toISOString() },
+        { user_id: uid, endpoint: sub.endpoint, p256dh: j.keys?.p256dh ?? '', auth: j.keys?.auth ?? '', tz: deviceTz(), quiet_start: effectiveQuiet(prefs).start, quiet_end: effectiveQuiet(prefs).end, day_start: prefs.dayStart, day_end: prefs.dayEnd, enabled: prefs.enabled, updated_at: new Date().toISOString() },
         { onConflict: 'user_id,endpoint' },
       );
       if (error) throw error;

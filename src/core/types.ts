@@ -112,8 +112,8 @@ export interface Settings {
   ignoreStardustCost: boolean;
   /** HOOK for later: combined Momentum + Movement mode. Not built; always false in v1. */
   combineMomentumMovement: boolean;
-  /** user's own YouTube/Spotify link for the Momentum step */
-  musicUrl: string;
+  /** chosen Momentum track id from the bundled royalty-free list ('' = none picked) */
+  musicTrackId: string;
   /** day/night look follows the clock ('auto'); tester can force one */
   themeOverride: ThemeOverride;
 }

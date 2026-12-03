@@ -215,3 +215,54 @@ p { margin: 6px 0; }
 .banner-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .quiet-row { display: flex; align-items: center; gap: 10px; }
 .step-row { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+
+/* ---- round 3: Today with edge meters ---- */
+.today-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; z-index: 1; }
+.today-wrap > .screen { flex: 1; padding: 14px 34px 24px; }
+.today-top { text-align: center; }
+.today-top h1 { text-align: center; }
+.side-meter { position: absolute; top: 14px; bottom: 14px; width: 28px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; background: none; border: none; cursor: pointer; z-index: 3; font: inherit; color: var(--ink); }
+.side-meter.left { left: 3px; }
+.side-meter.right { right: 3px; }
+.side-icon { font-size: 15px; line-height: 1; flex: none; }
+.side-track { position: relative; flex: 1; width: 10px; border-radius: 999px; background: var(--surface-dim); border: 1px solid var(--card-border, var(--line)); overflow: hidden; }
+.side-fill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 999px; transition: height .5s ease; }
+.side-fill.energy { background: var(--stardust); }
+.side-fill.wand { background: var(--wand); }
+.side-meter.lit .side-track { box-shadow: 0 0 8px var(--wand), 0 0 14px #ffd36e; }
+.side-meter.lit .side-icon { filter: drop-shadow(0 0 5px #ffd36e); }
+.today .path-item { gap: 8px; }
+.step-card { padding: 8px 8px 8px 10px; gap: 6px; min-width: 0; }
+.step-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; background: none; border: none; padding: 6px 0; color: var(--ink); font: inherit; cursor: pointer; min-height: 48px; }
+.tick { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--good); background: transparent; color: var(--good); font-size: 18px; font-weight: 800; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.tick:active { background: var(--good); color: #0b2b18; }
+.today .bell { width: 36px; height: 36px; align-self: center; }
+.today .node { width: 32px; height: 32px; margin-top: 16px; font-size: 14px; }
+.today .path-item:not(:last-child)::before { left: 15px; top: 32px; }
+.today .path-item.extra { padding-left: 8px; }
+
+/* popup */
+.popup-scrim { position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: grid; place-items: center; padding: 24px; }
+.popup { width: 100%; max-width: 320px; background: var(--sheet-bg, var(--bg)); text-align: center; align-items: center; }
+.popup h2 { margin: 0; }
+.popup p { margin: 0; }
+.popup-detail { font-size: 28px; font-family: var(--font-display); font-weight: 700; color: var(--title, var(--ink)); }
+
+/* music list */
+.tracks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.track { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-dim); }
+.track.on { border-color: var(--accent); }
+.track-pick { flex: 1; min-width: 0; text-align: left; background: none; border: none; color: var(--ink); font: inherit; cursor: pointer; padding: 4px 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+.track-play { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--accent); background: transparent; color: var(--accent); font-size: 18px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.track.playing .track-play { background: var(--accent); color: var(--accent-ink); }
+.credits-list { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.link { background: none; border: none; color: var(--accent2); text-decoration: underline; font: inherit; cursor: pointer; padding: 4px 0; text-align: left; }
+
+/* onboarding */
+.onboard-dots { display: flex; gap: 6px; justify-content: center; }
+.onboard-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.onboard-dots i.on { background: var(--accent); }
+.time-input { font: inherit; font-size: 28px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--card-border, var(--line)); background: var(--surface-dim); color: var(--ink); text-align: center; min-height: 56px; }
+.day-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.day-row label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.day-row .time-input { font-size: 18px; min-height: 44px; padding: 6px 10px; }

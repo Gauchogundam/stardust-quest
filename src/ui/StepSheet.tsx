@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
-  MOVEMENT_MOVE_COUNT, STAR_NOTE_MAX, STARDUST_MAX, STEP_RULES, VERSIONS, addStar, addTimedProgress, canAfford, canComplete,
-  completeStep, dayMultiplier, isVersionUnlocked, selectVersion, setStepData, startStep, stepBaseJoules, stepCost, stepTarget,
-  starsToday, updateSettings, parseMusicLink, SPELL_MAX_TOOLS, type StepId,
+  MOVEMENT_MOVE_COUNT, STAR_NOTE_MAX, STARDUST_MAX, STEP_RULES, VERSIONS, addStar, addTimedProgress, canComplete, canMarkDone,
+  completeStep, dayMultiplier, isVersionUnlocked, markStepDone, selectVersion, setStepData, startStep, stepBaseJoules, stepTarget,
+  starsToday, updateSettings, SPELL_MAX_TOOLS, MUSIC_TRACKS, trackById, creditLine, type StepId,
 } from '../core';
 import { Backdrop, Meter, StardustMini, mmss, round, useTicker } from './common';
-import { YouTubePlayer } from './MusicPlayer';
+import { TrackPlayer } from './MusicPlayer';
 import { useGame } from './store';
 
 export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: () => void; onPickTools: () => void }) {
@@ -13,8 +13,6 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
   const L = skin.labels;
   const copy = skin.steps[id];
   const st = s.day.steps[id];
-  const cost = stepCost(id);
-  const afford = canAfford(s, cost);
   const [more, setMore] = useState(false);
 
   return (
@@ -56,7 +54,7 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
                   role="radio"
                   aria-checked={selected}
                   className={`version ${selected ? 'on' : ''} ${unlocked ? '' : 'locked'}`}
-                  disabled={!unlocked || (st.status !== 'idle' && !selected) || s.day.ended}
+                  disabled={!unlocked || st.status === 'done' || s.day.ended}
                   onClick={() => apply((x) => selectVersion(x, id, v.id))}
                 >
                   <span className="version-mark" aria-hidden>{unlocked ? (selected ? '●' : '○') : skin.icons.locked}</span>
@@ -69,15 +67,14 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
               );
             })}
           </div>
-          {st.status !== 'idle' && <p className="muted small">{L.versionLocked}</p>}
+          {st.status === 'started' && <p className="muted small">{L.versionSwitchNote}</p>}
         </div>
 
         {st.status === 'idle' && (
           <div className="card">
-            <button className="btn primary big" disabled={s.day.ended || !afford} onClick={() => apply((x) => startStep(x, id))}>
-              {L.begin(cost)}
+            <button className="btn primary big" disabled={s.day.ended} onClick={() => apply((x) => startStep(x, id))}>
+              {L.begin}
             </button>
-            {!afford && <p className="warn small">{L.notEnoughStardust(cost)}</p>}
           </div>
         )}
 
@@ -93,6 +90,12 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
           <button className="btn primary big" onClick={() => apply((x) => completeStep(x, id))}>
             {L.markDone}
           </button>
+        )}
+        {canMarkDone(s, id) && (
+          <div className="card">
+            <button className="btn big" onClick={() => apply((x) => markStepDone(x, id))}>✓ {L.markAsDone}</button>
+            <p className="muted small">{L.markAsDoneHint}</p>
+          </div>
         )}
       </div>
     </div>
@@ -157,49 +160,44 @@ function MomentumBody() {
   const { state: s, skin, apply } = useGame();
   const L = skin.labels;
   const t = useStepTimer('momentum');
-  const [draft, setDraft] = useState(s.settings.musicUrl);
-  const [error, setError] = useState(false);
-  const embed = parseMusicLink(s.settings.musicUrl);
   const Wand = skin.visuals.Wand;
+  const [playing, setPlaying] = useState<string | null>(null);
+  const picked = s.settings.musicTrackId;
+  const ended = t.status === 'done';
 
-  const save = () => {
-    if (!draft.trim()) return;
-    if (parseMusicLink(draft).kind === 'invalid') return setError(true);
-    setError(false);
-    apply((x) => updateSettings(x, { musicUrl: draft.trim() }));
-  };
+  // The music stops when the step ends.
+  useEffect(() => {
+    if (ended) setPlaying(null);
+  }, [ended]);
 
   return (
     <>
       <div className="card">
-        <h2>{skin.icons.wand} {L.musicTitle}</h2>
-        <p className="muted small">{L.musicYoutubeHint}</p>
-        <div className="row">
-          <input className="input grow" value={draft} placeholder={L.musicPlaceholder} aria-label={L.musicPlaceholder} onChange={(e) => { setDraft(e.target.value); setError(false); }} onKeyDown={(e) => e.key === 'Enter' && save()} />
-          <button className="btn small" onClick={save}>{L.musicUse}</button>
-        </div>
-        {error && <p className="warn small">{L.musicInvalid}</p>}
-        {embed.kind === 'invalid' && <p className="muted small">{L.musicNone}</p>}
-        {embed.kind === 'youtube' && (
-          <YouTubePlayer videoId={embed.videoId} playlistId={embed.playlistId} fallbackSrc={embed.src} errorText={L.musicEmbedError} stop={t.status === 'done'} />
-        )}
-        {embed.kind === 'spotify' && (
-          <>
-            <iframe
-              className="embed spotify"
-              title="Music player"
-              src={embed.src}
-              height={152}
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              loading="lazy"
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-            <p className="small spotify-note">{L.spotifyNote}</p>
-          </>
-        )}
-        {embed.kind !== 'invalid' && (
-          <button className="link small" onClick={() => { setDraft(''); apply((x) => updateSettings(x, { musicUrl: '' })); }}>{L.musicClear}</button>
-        )}
+        <h2>{skin.icons.wand} {L.musicPick}</h2>
+        <p className="muted small">{L.musicChoose}</p>
+        <ul className="tracks">
+          {MUSIC_TRACKS.map((x) => (
+            <li key={x.id} className={`track ${picked === x.id ? 'on' : ''} ${playing === x.id ? 'playing' : ''}`}>
+              <button className="track-pick" aria-pressed={picked === x.id} onClick={() => apply((g) => updateSettings(g, { musicTrackId: x.id }))}>
+                <span className="step-name">{picked === x.id ? '● ' : '○ '}{x.title}</span>
+                <span className="step-sub">{x.artist.replace(' (incompetech.com)', '')} · {mmss(x.seconds)}</span>
+              </button>
+              <button
+                className="track-play"
+                disabled={ended}
+                aria-label={`${playing === x.id ? L.musicPause : L.musicPlay}: ${x.title}`}
+                onClick={() => {
+                  apply((g) => updateSettings(g, { musicTrackId: x.id }));
+                  setPlaying(playing === x.id ? null : x.id);
+                }}
+              >
+                {playing === x.id ? '❚❚' : '▶'}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <TrackPlayer track={playing ? trackById(playing) ?? null : null} onEnded={() => setPlaying(null)} />
+        <Credits />
       </div>
       <div className="card center">
         <Wand charge={t.fraction} />
@@ -218,6 +216,30 @@ function MomentumBody() {
         {t.fast && <p className="muted small">{L.fastTimerNote}</p>}
       </div>
     </>
+  );
+}
+
+/** In-app credits note for the bundled songs (the license asks for credit). */
+export function Credits() {
+  const { skin } = useGame();
+  const L = skin.labels;
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button className="link small" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{L.musicCreditsTitle} {open ? '▴' : '▾'}</button>
+      {open && (
+        <>
+          <p className="small muted">{L.musicCreditsIntro}</p>
+          <ul className="credits-list">
+            {MUSIC_TRACKS.map((x) => (
+              <li key={x.id}>
+                {creditLine(x)} <a href={x.sourceUrl} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>Source</a> · <a href={x.licenseUrl} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>License</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }
 

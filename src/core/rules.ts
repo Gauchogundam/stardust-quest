@@ -37,15 +37,15 @@ export const STEP_RULES: Record<StepId, StepRule> = {
   // target = seconds. Long = 15 min (spec); the other lengths are placeholders.
   meditate: { cost: 0, joules: ver(5, 10, 15, 20), target: ver(5 * 60, 15 * 60, 20 * 60, 25 * 60) },
   // target = wand charge seconds (placeholder: how a wand fills is TBD)
-  momentum: { cost: 10, joules: ver(5, 10, 15, 20), target: ver(3 * 60, 10 * 60, 15 * 60, 20 * 60) },
+  momentum: { cost: 0, joules: ver(5, 10, 15, 20), target: ver(3 * 60, 10 * 60, 15 * 60, 20 * 60) },
   // target = number of items ticked (1 = water only, 2 = water + food)
-  elixir: { cost: 5, joules: ver(5, 10, 15, 20), target: ver(1, 2, 2, 2) },
+  elixir: { cost: 0, joules: ver(5, 10, 15, 20), target: ver(1, 2, 2, 2) },
   // target = number of moves ticked (placeholder routine, max MOVEMENT_MOVE_COUNT)
-  movement: { cost: 10, joules: ver(5, 10, 15, 20), target: ver(3, 5, 5, 5) },
+  movement: { cost: 0, joules: ver(5, 10, 15, 20), target: ver(3, 5, 5, 5) },
   // target = number of fields filled in (1 = feeling, 2 = feeling + outfit)
-  transformation: { cost: 5, joules: ver(5, 10, 15, 20), target: ver(1, 2, 2, 2) },
+  transformation: { cost: 0, joules: ver(5, 10, 15, 20), target: ver(1, 2, 2, 2) },
   // target = number of tools chosen (max SPELL_MAX_TOOLS)
-  spell: { cost: 5, joules: ver(5, 10, 15, 20), target: ver(1, 1, 2, 3) },
+  spell: { cost: 0, joules: ver(5, 10, 15, 20), target: ver(1, 1, 2, 3) },
   // target = stars caught today. Costs nothing: it is the bedtime step.
   starjar: { cost: 0, joules: ver(5, 10, 15, 20), target: ver(1, 3, 5, 7) },
 };
@@ -53,7 +53,7 @@ export const STEP_RULES: Record<StepId, StepRule> = {
 export const MOVEMENT_MOVE_COUNT = 5;
 
 /** Pinned toolbox tools (spec: do they cost stardust / earn joules? TBD -> both, placeholder). */
-export const TOOL_COST = 2;
+export const TOOL_COST = 0; // feedback round 3: nothing costs stardust (earning and tracking stay)
 export const TOOL_JOULES = 3;
 
 /** Placeholder level curve: joules needed to go from `level` to `level + 1`. */
@@ -68,6 +68,9 @@ export const STARTING_UNLOCKED_TOOLS = 5;
 /** How many recent reward types to avoid repeating when there are other choices. */
 export const REWARD_VARIETY_WINDOW = 5;
 
+
+/** Round 3: nothing costs stardust yet. Stardust is still earned and tracked for later use. */
+export const STARDUST_COSTS_ENABLED = false;
 
 /** Spell of the Day: how many tools can be chosen (placeholder). */
 export const SPELL_MAX_TOOLS = 3;
