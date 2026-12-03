@@ -1,4 +1,4 @@
-import { addToToday, canCompleteTool, canUndoTool, completeTool, dayTools, moveTool, pinTool, starTool, undoTool } from '../core';
+import { TOOLS, problemById, addToToday, canCompleteTool, canUndoTool, completeTool, dayTools, moveTool, pinTool, starTool, undoTool } from '../core';
 import { Backdrop } from './common';
 import { useGame } from './store';
 import { useToast } from './toast';
@@ -34,7 +34,13 @@ export function ToolDetail({ id, onClose }: { id: string; onClose: () => void })
           <>
             <div className="card">
               <h2>{L.howToTitle}</h2>
-              <p className="small">{copy.howTo}</p>
+              <p className="small" style={{ whiteSpace: 'pre-line' }}>{copy.howTo}</p>
+              <h2>Helps with</h2>
+              <div className="tool-tags">
+                {(TOOLS.find((x) => x.id === id)?.problems ?? []).map((pid) => (
+                  <span key={pid} className={`tool-tag ${s.persona.problemId === pid ? 'match' : ''}`}>{problemById(pid)?.label}</span>
+                ))}
+              </div>
             </div>
             {onList && !done && !s.day.ended && (
               <div className="card">

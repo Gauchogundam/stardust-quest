@@ -1,4 +1,5 @@
 import type { StepId, ThemeMode, Version } from './types';
+import { TOOLS } from './toolbox';
 
 // Every number below is a PLACEHOLDER unless the spec states it.
 // The spec leaves almost all of them as TBD; change them here in one place.
@@ -61,9 +62,9 @@ export function joulesForLevel(level: number): number {
   return 50 + 25 * (level - 1);
 }
 
-/** Placeholder: 5 tools open at the start, 3 are unlocked by 'tool' rewards. */
-export const TOOL_IDS = ['tool1', 'tool2', 'tool3', 'tool4', 'tool5', 'tool6', 'tool7', 'tool8'];
-export const STARTING_UNLOCKED_TOOLS = 5;
+/** Toolbox tools come from Katja's Inner OS Toolbox (see toolbox.ts). Most are open at the start; the last 4 are unlocked by 'tool' rewards (placeholder). */
+export const TOOL_IDS = TOOLS.map((t) => t.id);
+export const STARTING_UNLOCKED_TOOLS = TOOL_IDS.length - 4;
 
 /** How many recent reward types to avoid repeating when there are other choices. */
 export const REWARD_VARIETY_WINDOW = 5;

@@ -7,6 +7,7 @@ import { ToolDetail } from './ui/ToolDetail';
 import { Toolbox } from './ui/Toolbox';
 import { Today } from './ui/Today';
 import { Onboarding } from './ui/Onboarding';
+import { PersonaFlow } from './ui/PersonaFlow';
 import { Backdrop } from './ui/common';
 import { useGame } from './ui/store';
 import { useNav, type Tab } from './ui/nav';
@@ -17,15 +18,15 @@ export default function App() {
   const { nav, push, goBack } = useNav();
   const { tab, step, toolId, eod, pickMode } = nav;
 
-  const startPick = () => push({ step: null, toolId: null, eod: false, popup: null, pickMode: true, tab: 'toolbox' });
-  const donePick = () => push({ pickMode: false, tab: 'today', step: 'spell', toolId: null, eod: false, popup: null });
+  const startPick = () => push({ persona: null, step: null, toolId: null, eod: false, popup: null, pickMode: true, tab: 'toolbox' });
+  const donePick = () => push({ persona: null, pickMode: false, tab: 'today', step: 'spell', toolId: null, eod: false, popup: null });
   const openStep = (id: StepId) => {
     if (id === 'spell' && s.day.spellToolIds.length === 0 && s.day.steps.spell.status === 'idle' && !s.day.ended) startPick();
-    else push({ tab: 'today', step: id, toolId: null, eod: false, popup: null, pickMode: false });
+    else push({ persona: null, tab: 'today', step: id, toolId: null, eod: false, popup: null, pickMode: false });
   };
   const goTab = (t: Tab) => {
     if (t === tab && !step && !toolId && !eod && !pickMode && !nav.popup) return;
-    push({ tab: t, step: null, toolId: null, eod: false, popup: null, pickMode: false });
+    push({ persona: null, tab: t, step: null, toolId: null, eod: false, popup: null, pickMode: false });
   };
 
   const tabs: { id: Tab; icon: string; label: string }[] = [
@@ -55,6 +56,7 @@ export default function App() {
       {step && <StepSheet id={step} onClose={goBack} onPickTools={startPick} />}
       {toolId && <ToolDetail id={toolId} onClose={goBack} />}
       {eod && <EndOfDay onClose={goBack} />}
+      {nav.persona !== null && <PersonaFlow />}
       <Onboarding />
     </div>
   );

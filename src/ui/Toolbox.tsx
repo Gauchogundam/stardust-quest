@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SPELL_MAX_TOOLS, TOOL_IDS, createSection, deleteSection, pinTool, renameSection, starTool, toggleSpellTool, type Section } from '../core';
+import { PROBLEMS, SPELL_MAX_TOOLS, TOOLS, TOOL_IDS, createSection, deleteSection, pinTool, problemById, renameSection, splitByProblem, starTool, toggleSpellTool, type Section } from '../core';
 import { useGame } from './store';
 
 type View = 'all' | 'starred' | 'locked' | { section: string };
@@ -10,6 +10,8 @@ export function Toolbox({ pickMode, onPickDone, openTool }: { pickMode: boolean;
   const [view, setView] = useState<View>('all');
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
+  // Which belief/problem to show tools for first: starts as the chosen goal's problem, or 'any'.
+  const [focus, setFocus] = useState<string>(s.persona.problemId || 'any');
 
   const isView = (v: View) => JSON.stringify(v) === JSON.stringify(view);
   const unlockedIds = TOOL_IDS.filter((id) => s.tools[id].unlocked);
@@ -20,6 +22,9 @@ export function Toolbox({ pickMode, onPickDone, openTool }: { pickMode: boolean;
   else if (view === 'all') ids = unlockedIds;
   else ids = unlockedIds.filter((id) => s.tools[id].sectionId === view.section);
   if (view !== 'locked') ids = [...ids].sort((a, b) => Number(s.tools[b].starred) - Number(s.tools[a].starred));
+  const focusId = focus === 'any' || view === 'locked' ? null : focus;
+  const split = splitByProblem(ids.map((id) => ({ id })), focusId);
+  const focusProblem = focusId ? problemById(focusId) : undefined;
   const section = typeof view === 'object' ? s.sections.find((x) => x.id === view.section) : undefined;
 
   const addSection = () => {
@@ -27,6 +32,46 @@ export function Toolbox({ pickMode, onPickDone, openTool }: { pickMode: boolean;
     apply((x) => createSection(x, newName));
     setNewName('');
     setAdding(false);
+  };
+
+  const renderTool = (id: string, match: boolean) => {
+    const t = s.tools[id];
+    const copy = skin.tools[id];
+    const chosen = s.day.spellToolIds.includes(id);
+    return (
+      <div className={`card tool-card ${t.unlocked ? '' : 'locked'}`} key={id}>
+        <div className="tool-top">
+          <button className="tool-main" onClick={() => openTool(id)} aria-label={copy.name}>
+            <span className="step-icon" aria-hidden>{t.unlocked ? copy.icon : skin.icons.locked}</span>
+            <span className="grow">
+              <span className="step-name">{copy.name}</span>
+              <span className="step-sub">{copy.description}</span>
+              <span className="tool-tags">
+                {(TOOLS.find((x) => x.id === id)?.problems ?? []).map((pid) => (
+                  <span key={pid} className={`tool-tag ${match && pid === focusId ? 'match' : ''}`}>{problemById(pid)?.label}</span>
+                ))}
+              </span>
+            </span>
+          </button>
+          {t.unlocked && (
+            <div className="icon-btns">
+              <button className={`icon-btn ${t.pinned ? 'on' : ''}`} aria-pressed={t.pinned} aria-label={`${t.pinned ? L.unpinEveryDay : L.pinEveryDay}: ${copy.name}`} onClick={() => apply((x) => pinTool(x, id, !t.pinned))}>
+                {skin.icons.pin}
+              </button>
+              <button className={`icon-btn ${t.starred ? 'on' : ''}`} aria-pressed={t.starred} aria-label={`${t.starred ? L.unstarLabel : L.starLabel}: ${copy.name}`} onClick={() => apply((x) => starTool(x, id, !t.starred))}>
+                {t.starred ? '★' : '☆'}
+              </button>
+            </div>
+          )}
+        </div>
+        {pickMode && t.unlocked && (
+          <button className={`btn small ${chosen ? 'primary' : ''}`} aria-pressed={chosen} onClick={() => apply((x) => toggleSpellTool(x, id))}>
+            {chosen ? L.spellChosen : L.spellChoose}
+          </button>
+        )}
+      </div>
+    );
+      
   };
 
   return (
@@ -69,39 +114,23 @@ export function Toolbox({ pickMode, onPickDone, openTool }: { pickMode: boolean;
       {view === 'locked' && <p className="muted small">{L.lockedDetail}</p>}
       {ids.length === 0 && <p className="muted small">{L.noToolsHere}</p>}
 
-      {ids.map((id) => {
-        const t = s.tools[id];
-        const copy = skin.tools[id];
-        const chosen = s.day.spellToolIds.includes(id);
-        return (
-          <div className={`card tool-card ${t.unlocked ? '' : 'locked'}`} key={id}>
-            <div className="tool-top">
-              <button className="tool-main" onClick={() => openTool(id)} aria-label={copy.name}>
-                <span className="step-icon" aria-hidden>{t.unlocked ? copy.icon : skin.icons.locked}</span>
-                <span className="grow">
-                  <span className="step-name">{copy.name}</span>
-                  <span className="step-sub">{copy.description}</span>
-                </span>
-              </button>
-              {t.unlocked && (
-                <div className="icon-btns">
-                  <button className={`icon-btn ${t.pinned ? 'on' : ''}`} aria-pressed={t.pinned} aria-label={`${t.pinned ? L.unpinEveryDay : L.pinEveryDay}: ${copy.name}`} onClick={() => apply((x) => pinTool(x, id, !t.pinned))}>
-                    {skin.icons.pin}
-                  </button>
-                  <button className={`icon-btn ${t.starred ? 'on' : ''}`} aria-pressed={t.starred} aria-label={`${t.starred ? L.unstarLabel : L.starLabel}: ${copy.name}`} onClick={() => apply((x) => starTool(x, id, !t.starred))}>
-                    {t.starred ? '★' : '☆'}
-                  </button>
-                </div>
-              )}
-            </div>
-            {pickMode && t.unlocked && (
-              <button className={`btn small ${chosen ? 'primary' : ''}`} aria-pressed={chosen} onClick={() => apply((x) => toggleSpellTool(x, id))}>
-                {chosen ? L.spellChosen : L.spellChoose}
-              </button>
-            )}
-          </div>
-        );
-      })}
+      {view !== 'locked' && (
+        <label className="field focus-bar">
+          <span>Tools that help with</span>
+          <select className="select" value={focus} onChange={(e) => setFocus(e.target.value)} aria-label="Tools that help with">
+            <option value="any">Everything</option>
+            {PROBLEMS.map((pr) => (
+              <option key={pr.id} value={pr.id}>{pr.label}{s.persona.problemId === pr.id ? ' (my goal)' : ''}</option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {focusProblem && split.matching.length > 0 && <h2 className="group-title">For: {focusProblem.label}</h2>}
+      {focusProblem && split.matching.length === 0 && <p className="muted small">No tools tagged for this here yet.</p>}
+      {split.matching.map(({ id }) => renderTool(id, true))}
+      {focusProblem && split.other.length > 0 && <h2 className="group-title">More tools</h2>}
+      {split.other.map(({ id }) => renderTool(id, false))}
     </div>
   );
 }

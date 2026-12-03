@@ -16,6 +16,8 @@ export interface NavState {
   /** 0–3 while setup is on screen; null when setup is not showing */
   onboardStep: number | null;
   popup: PopupId | null;
+  /** Mirror persona walkthrough step 0–4 while it is on screen; null otherwise */
+  persona: number | null;
 }
 
 export const rootNav = (): NavState => ({
@@ -26,10 +28,11 @@ export const rootNav = (): NavState => ({
   pickMode: false,
   onboardStep: loadPrefs().onboarded ? null : 0,
   popup: null,
+  persona: null,
 });
 
 const same = (a: NavState, b: NavState) =>
-  a.tab === b.tab && a.step === b.step && a.toolId === b.toolId && a.eod === b.eod && a.pickMode === b.pickMode && a.onboardStep === b.onboardStep && a.popup === b.popup;
+  a.tab === b.tab && a.step === b.step && a.toolId === b.toolId && a.eod === b.eod && a.pickMode === b.pickMode && a.onboardStep === b.onboardStep && a.popup === b.popup && a.persona === b.persona;
 
 function isNav(x: unknown): x is NavState {
   return !!x && typeof x === 'object' && 'tab' in x && 'onboardStep' in x;
@@ -45,6 +48,8 @@ interface Ctx {
   goBack: () => void;
   /** Close setup and drop its history entries so Back from Today does not reopen it. */
   finishOnboard: () => void;
+  /** Close the persona walkthrough and drop its history entries (so Back from Today does not reopen it). */
+  finishPersona: () => void;
 }
 
 const NavContext = createContext<Ctx | null>(null);
@@ -85,7 +90,7 @@ export function NavProvider({ children }: { children: ReactNode }) {
         history.replaceState(dest, '');
         return;
       }
-      const s = isNav(e.state) ? e.state : rootNav();
+      const s = isNav(e.state) ? { ...rootNav(), ...e.state, persona: (e.state as Partial<NavState>).persona ?? null } : rootNav();
       navRef.current = s;
       setNav(s);
     };
@@ -110,5 +115,19 @@ export function NavProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  return <NavContext.Provider value={{ nav, push, replace, goBack, finishOnboard }}>{children}</NavContext.Provider>;
+  const finishPersona = useCallback(() => {
+    const dest: NavState = { ...navRef.current, persona: null };
+    // Step k is history entry k + 1 of the walkthrough, so going back k + 1 lands where it was opened.
+    const n = (navRef.current.persona ?? -1) + 1;
+    if (n > 0 && history.length > n) {
+      pending.current = dest;
+      history.go(-n);
+    } else {
+      navRef.current = dest;
+      setNav(dest);
+      history.replaceState(dest, '');
+    }
+  }, []);
+
+  return <NavContext.Provider value={{ nav, push, replace, goBack, finishOnboard, finishPersona }}>{children}</NavContext.Provider>;
 }

@@ -29,6 +29,7 @@ import {
   type StepState,
   type Version,
 } from './types';
+import { emptyPersona } from './persona';
 
 export type Rng = () => number;
 
@@ -73,6 +74,7 @@ export function createInitialState(todayDate: string): GameState {
     sections: [],
     stars: [],
     settings: { ...defaultSettings },
+    persona: emptyPersona(),
     nextId: 1,
   };
 }

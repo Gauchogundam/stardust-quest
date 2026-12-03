@@ -5,7 +5,7 @@ import {
   rollover, selectVersion, setStepData, startStep, starTool, wandCharged, updateSettings, renameSection, stepsDone,
 } from './engine';
 import { REWARD_TYPES, STEP_IDS } from './types';
-import { STEP_RULES, TOOL_COST, joulesForLevel, TOOL_IDS, SPELL_MAX_TOOLS, STAR_NOTE_MAX, VERSIONS, DAY_STARTS_HOUR, NIGHT_STARTS_HOUR } from './rules';
+import { STARTING_UNLOCKED_TOOLS, STEP_RULES, TOOL_COST, joulesForLevel, TOOL_IDS, SPELL_MAX_TOOLS, STAR_NOTE_MAX, VERSIONS, DAY_STARTS_HOUR, NIGHT_STARTS_HOUR } from './rules';
 import { MUSIC_TRACKS, trackById, creditLine } from './music';
 import { canMarkDone, canUndoStep, canUndoTool, markStepDone, stepTarget, undoStep, undoTool } from './engine';
 import { existsSync, statSync } from 'node:fs';
@@ -22,6 +22,8 @@ function meditateFull(s = fresh()) {
   s = startStep(s, 'meditate');
   return addTimedProgress(s, 'meditate', 15 * 60);
 }
+
+const LOCKED_TOOL = TOOL_IDS[TOOL_IDS.length - 1];
 
 describe('meditate / stardust', () => {
   it('15 minutes fills the bar completely and finishes the step', () => {
@@ -253,7 +255,7 @@ describe('tap steps', () => {
   });
   it('spell: pick unlocked tools (several, up to the max), then complete', () => {
     let s = startStep(free(), 'spell');
-    expect(toggleSpellTool(s, 'tool8').day.spellToolIds).toEqual([]); // locked tool
+    expect(toggleSpellTool(s, LOCKED_TOOL).day.spellToolIds).toEqual([]); // locked tool
     expect(canComplete(s, 'spell')).toBe(false);
     s = toggleSpellTool(s, 'tool2');
     expect(completeStep(s, 'spell').day.steps.spell.status).toBe('done');
@@ -297,7 +299,7 @@ describe('toolbox', () => {
     let s = pinTool(fresh(), 'tool1', true);
     s = starTool(s, 'tool1', true);
     expect(s.tools.tool1).toMatchObject({ pinned: true, starred: true });
-    expect(pinTool(fresh(), 'tool8', true).tools.tool8.pinned).toBe(false);
+    expect(pinTool(fresh(), LOCKED_TOOL, true).tools[LOCKED_TOOL].pinned).toBe(false);
     expect(pinTool(s, 'tool1', false).tools.tool1.pinned).toBe(false);
   });
   it('sections: create, rename, move, delete sends tools back to unsorted', () => {
@@ -318,7 +320,7 @@ describe('toolbox', () => {
     let s = pinTool(fresh(), 'tool1', true);
     s = addToToday(s, 'tool3', true);
     expect(dayTools(s)).toEqual(['tool1', 'tool3']);
-    expect(addToToday(s, 'tool8', true).day.addedTools).toEqual(['tool3']); // locked tool
+    expect(addToToday(s, LOCKED_TOOL, true).day.addedTools).toEqual(['tool3']); // locked tool
     s = addToToday(s, 'tool3', false);
     expect(dayTools(s)).toEqual(['tool1']);
     // next day: pinned stays, added-today is gone
@@ -457,11 +459,11 @@ describe('end of day, envelope, levels, chests', () => {
     let s = bigDay();
     s = { ...s, chests: [{ id: 'c1', level: 2, rewardType: 'tool', opened: false }, { id: 'c2', level: 3, rewardType: 'song', opened: false }] };
     s = openChest(s, 'c1');
-    expect(s.chests[0]).toMatchObject({ opened: true, unlockedToolId: 'tool6' });
-    expect(s.tools.tool6.unlocked).toBe(true);
+    expect(s.chests[0]).toMatchObject({ opened: true, unlockedToolId: TOOL_IDS[STARTING_UNLOCKED_TOOLS] });
+    expect(s.tools[TOOL_IDS[STARTING_UNLOCKED_TOOLS]].unlocked).toBe(true);
     s = openChest(s, 'c2');
     expect(s.chests[1].unlockedToolId).toBeUndefined();
-    expect(Object.values(s.tools).filter((t) => t.unlocked)).toHaveLength(6);
+    expect(Object.values(s.tools).filter((t) => t.unlocked)).toHaveLength(STARTING_UNLOCKED_TOOLS + 1);
   });
 });
 

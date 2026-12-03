@@ -39,7 +39,14 @@ export class LocalStorageAdapter implements StorageAdapter {
         ...data,
         day,
         settings,
-        tools: { ...base.tools, ...data.tools },
+        // A tool that is open in the new list stays open; saves keep their own pins, stars and sections.
+        tools: Object.fromEntries(
+          Object.entries(base.tools).map(([id, t]) => {
+            const old = data.tools?.[id];
+            return [id, old ? { ...t, ...old, unlocked: old.unlocked || t.unlocked } : t];
+          }),
+        ),
+        persona: { ...base.persona, ...data.persona, look: { ...base.persona.look, ...data.persona?.look }, abilities: Array.isArray(data.persona?.abilities) ? data.persona.abilities : [] },
         lifetime: { ...base.lifetime, ...data.lifetime },
       } as GameState;
     } catch {

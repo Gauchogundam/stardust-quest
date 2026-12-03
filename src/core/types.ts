@@ -120,6 +120,8 @@ export interface Settings {
   themeOverride: ThemeOverride;
 }
 
+import type { PersonaState } from './persona';
+
 export interface GameState {
   version: 1;
   day: DayState;
@@ -136,5 +138,7 @@ export interface GameState {
   sections: Section[];
   stars: Star[];
   settings: Settings;
+  /** Mirror persona (character creator + goal feeling) */
+  persona: PersonaState;
   nextId: number;
 }

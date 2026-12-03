@@ -57,4 +57,21 @@ describe('LocalStorageAdapter', () => {
     expect(loaded?.day.steps.elixir.status).toBe('started');
     expect(loaded?.day.completedAt).toEqual({});
   });
+  it('persona saves in the adapter and an older save without a persona loads an empty one', async () => {
+    const a = new LocalStorageAdapter('p');
+    let s = createInitialState('2026-12-03');
+    s = { ...s, persona: { ...s.persona, name: 'Nova', abilities: ['calm'], problemId: 'overwhelm', goalFeeling: 'Calm, one thing at a time', complete: true } };
+    await a.save(s);
+    expect((await a.load())?.persona).toMatchObject({ name: 'Nova', abilities: ['calm'], complete: true });
+    const old = JSON.parse(JSON.stringify(createInitialState('2026-12-03')));
+    delete old.persona;
+    delete old.tools.tool39;
+    old.tools.tool1.starred = true;
+    mem.set('o', JSON.stringify(old));
+    const loaded = await new LocalStorageAdapter('o').load();
+    expect(loaded?.persona.complete).toBe(false);
+    expect(loaded?.persona.look.face).toBeTruthy();
+    expect(loaded?.tools.tool1.starred).toBe(true);
+    expect(loaded?.tools.tool39).toBeDefined();
+  });
 });

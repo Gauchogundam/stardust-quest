@@ -1,3 +1,4 @@
+import { TOOLS } from '../../core/toolbox';
 import type { Skin } from '../types';
 
 const PH = 'PLACEHOLDER';
@@ -128,20 +129,15 @@ export const rewards: Skin['rewards'] = {
   },
 };
 
-const tool = (n: number, icon: string) => ({
-  name: `Tool ${n} (${PH})`,
-  description: `${PH}: a tool from Katja's Inner OS Toolbox goes here (TBD).`,
-  howTo: `${PH}: how-to steps for this tool go here (TBD: Katja writes them).`,
-  icon,
-});
-
-export const tools: Skin['tools'] = {
-  tool1: tool(1, '🔮'),
-  tool2: tool(2, '🕯️'),
-  tool3: tool(3, '🧭'),
-  tool4: tool(4, '📖'),
-  tool5: tool(5, '🗝️'),
-  tool6: tool(6, '🌙'),
-  tool7: tool(7, '🧿'),
-  tool8: tool(8, '🦋'),
-};
+// Tool names, wording and icons come from Katja's Inner OS Toolbox (core/toolbox.ts). The how-to steps are placeholders.
+export const tools: Skin['tools'] = Object.fromEntries(
+  TOOLS.map((tl) => [
+    tl.id,
+    {
+      name: tl.name,
+      description: tl.text === tl.name ? `From your Inner OS Toolbox (${tl.kind})` : tl.text,
+      howTo: `${tl.text}\n\n${PH}: how-to steps for this tool are TBD (Katja writes them).`,
+      icon: tl.icon,
+    },
+  ]),
+);

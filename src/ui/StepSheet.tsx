@@ -8,10 +8,13 @@ import { Backdrop, Meter, StardustMini, mmss, round, useTicker } from './common'
 import { TrackPlayer } from './MusicPlayer';
 import { useGame } from './store';
 import { useToast } from './toast';
+import { useNav } from './nav';
+import { PersonaCard } from './PersonaFlow';
 
 export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: () => void; onPickTools: () => void }) {
   const { state: s, skin, apply } = useGame();
   const L = skin.labels;
+  const { push } = useNav();
   const copy = skin.steps[id];
   const st = s.day.steps[id];
   const [more, setMore] = useState(false);
@@ -92,6 +95,7 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
           </div>
         )}
 
+        {id === 'transformation' && <PersonaCard edit={() => push({ persona: 0 })} />}
         {st.status !== 'idle' && id !== 'spell' && <Body id={id} />}
 
         {st.status === 'done' && (
@@ -306,6 +310,7 @@ function TransformationBody() {
   const st = s.day.steps.transformation;
   const off = st.status === 'done';
   return (
+    <>
     <div className="card">
       <label className="field">
         <span>{L.feelLabel}</span>
@@ -318,6 +323,7 @@ function TransformationBody() {
         </label>
       )}
     </div>
+    </>
   );
 }
 

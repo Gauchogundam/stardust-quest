@@ -5,10 +5,13 @@ import { Gauge, Segmented } from './common';
 import { useGame } from './store';
 import { Credits } from './StepSheet';
 import { MyDay, ReminderSettings } from './notify';
+import { PersonaCard } from './PersonaFlow';
+import { useNav } from './nav';
 
 export function Me({ openEnd }: { openEnd: () => void }) {
   const { state: s, skin, apply, resetData, forceNewDay } = useGame();
   const L = skin.labels;
+  const { push } = useNav();
   const [confirmReset, setConfirmReset] = useState(false);
   const need = joulesForLevel(s.level);
   const opened = s.chests.filter((c) => c.opened);
@@ -21,6 +24,8 @@ export function Me({ openEnd }: { openEnd: () => void }) {
       </header>
 
       <MyDay />
+
+      <PersonaCard edit={() => push({ persona: 0 })} />
 
       <section className="card center">
         <h2>{skin.icons.level} {L.levelName} {s.level}</h2>
