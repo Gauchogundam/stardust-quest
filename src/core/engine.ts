@@ -41,7 +41,7 @@ function newStep(): StepState {
 export function newDay(dayKey: string): DayState {
   const steps = {} as Record<StepId, StepState>;
   for (const id of STEP_IDS) steps[id] = newStep();
-  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false };
+  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false, completedAt: {} };
 }
 
 export const defaultSettings: Settings = {
@@ -158,13 +158,27 @@ export function startStep(s: GameState, id: StepId): GameState {
   return patchStep(spend(s, stepCost(id)), id, { status: 'started' });
 }
 
+
+/** Record / clear when a card was finished, so the 5-minute follow-up reminder can fire (or be cancelled on Undo). */
+export function stampCompleted(s: GameState, cardId: string, at: string): GameState {
+  if (!at) return s;
+  return { ...s, day: { ...s.day, completedAt: { ...s.day.completedAt, [cardId]: at } } };
+}
+export function clearCompleted(s: GameState, cardId: string): GameState {
+  if (!s.day.completedAt[cardId]) return s;
+  const completedAt = { ...s.day.completedAt };
+  delete completedAt[cardId];
+  return { ...s, day: { ...s.day, completedAt } };
+}
+
 /** Add timed progress (Meditate: seconds meditated, Momentum: wand charge seconds). */
-export function addTimedProgress(s: GameState, id: 'meditate' | 'momentum', seconds: number): GameState {
+export function addTimedProgress(s: GameState, id: 'meditate' | 'momentum', seconds: number, at?: string): GameState {
   const step = s.day.steps[id];
   if (locked(s) || step.status !== 'started' || seconds <= 0) return s;
   const target = stepTarget(s, id);
   const add = Math.min(seconds, target - step.progress);
   const progress = step.progress + add;
+  const becameDone = progress >= target;
   let next = patchStep(s, id, { progress, status: progress >= target ? 'done' : 'started' });
   if (id === 'meditate') {
     // Stardust fills the day's energy meter; 15 min = full bar. Partial minutes = partial bar.
@@ -176,7 +190,7 @@ export function addTimedProgress(s: GameState, id: 'meditate' | 'momentum', seco
       lifetime: { ...next.lifetime, stardustEarned: next.lifetime.stardustEarned + gain },
     };
   }
-  return next;
+  return becameDone && at ? stampCompleted(next, id, at) : next;
 }
 
 export function setStepData(s: GameState, id: StepId, key: string, value: string | number | boolean): GameState {
@@ -219,9 +233,10 @@ export function canComplete(s: GameState, id: StepId): boolean {
   return stepProgressUnits(s, id) >= stepTarget(s, id);
 }
 
-export function completeStep(s: GameState, id: StepId): GameState {
+export function completeStep(s: GameState, id: StepId, at?: string): GameState {
   if (!canComplete(s, id)) return s;
-  return patchStep(s, id, { status: 'done' });
+  const next = patchStep(s, id, { status: 'done' });
+  return at ? stampCompleted(next, id, at) : next;
 }
 
 /**
@@ -229,12 +244,13 @@ export function completeStep(s: GameState, id: StepId): GameState {
  * in the app: the step is done, timed steps are filled to their target (Meditate also fills its stardust),
  * and no stardust is needed. Works from any not-done state, with any version.
  */
-export function markStepDone(s: GameState, id: StepId): GameState {
+export function markStepDone(s: GameState, id: StepId, at?: string): GameState {
   const st = s.day.steps[id];
   if (locked(s) || st.status === 'done') return s;
   const begun = st.status === 'idle' ? patchStep(s, id, { status: 'started' }) : s;
-  if (id === 'meditate' || id === 'momentum') return addTimedProgress(begun, id, stepTarget(begun, id) - begun.day.steps[id].progress);
-  return patchStep(begun, id, { status: 'done' });
+  if (id === 'meditate' || id === 'momentum') return addTimedProgress(begun, id, stepTarget(begun, id) - begun.day.steps[id].progress, at);
+  const next = patchStep(begun, id, { status: 'done' });
+  return at ? stampCompleted(next, id, at) : next;
 }
 
 export const canMarkDone = (s: GameState, id: StepId) => !locked(s) && s.day.steps[id].status !== 'done';
@@ -261,7 +277,7 @@ export function undoStep(s: GameState, id: StepId): GameState {
       lifetime: { ...s.lifetime, stardustEarned: Math.max(0, s.lifetime.stardustEarned - gained) },
     };
   }
-  return patchStep(next, id, { status: 'idle', progress: 0 });
+  return clearCompleted(patchStep(next, id, { status: 'idle', progress: 0 }), id);
 }
 
 export function canUndoTool(s: GameState, toolId: string): boolean {
@@ -270,7 +286,7 @@ export function canUndoTool(s: GameState, toolId: string): boolean {
 
 export function undoTool(s: GameState, toolId: string): GameState {
   if (!canUndoTool(s, toolId)) return s;
-  return { ...s, day: { ...s.day, toolsDone: s.day.toolsDone.filter((x) => x !== toolId) } };
+  return clearCompleted({ ...s, day: { ...s.day, toolsDone: s.day.toolsDone.filter((x) => x !== toolId) } }, `tool:${toolId}`);
 }
 
 /** Add or remove a tool from today's Spell of the Day (up to SPELL_MAX_TOOLS, unlocked tools only). */
@@ -334,10 +350,11 @@ export function addToToday(s: GameState, toolId: string, on: boolean): GameState
 export function canCompleteTool(s: GameState, toolId: string): boolean {
   return !locked(s) && dayTools(s).includes(toolId) && !s.day.toolsDone.includes(toolId) && canAfford(s, TOOL_COST);
 }
-export function completeTool(s: GameState, toolId: string): GameState {
+export function completeTool(s: GameState, toolId: string, at?: string): GameState {
   if (!canCompleteTool(s, toolId)) return s;
   const paid = spend(s, TOOL_COST);
-  return { ...paid, day: { ...paid.day, toolsDone: [...paid.day.toolsDone, toolId] } };
+  const next = { ...paid, day: { ...paid.day, toolsDone: [...paid.day.toolsDone, toolId] } };
+  return at ? stampCompleted(next, `tool:${toolId}`, at) : next;
 }
 
 export function createSection(s: GameState, name: string): GameState {

@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   const seen = new Set<string>();
   const unique = (subs ?? []).filter((s) => (seen.has(s.endpoint) ? false : (seen.add(s.endpoint), true)));
 
-  const out = { subscriptions: unique.length, sent: 0, morning: 0, hourly: 0, skipped: 0, removed: 0, failed: 0, dry_run: !!body.dry_run, plans: [] as { kind: string; title: string; body: string }[] };
+  const out = { subscriptions: unique.length, sent: 0, morning: 0, followup: 0, hourly: 0, skipped: 0, removed: 0, failed: 0, dry_run: !!body.dry_run, plans: [] as { kind: string; title: string; body: string }[] };
   const rowsCache = new Map<string, ReminderRow[]>();
   for (const s of unique) {
     if (!rowsCache.has(s.user_id)) {
@@ -51,15 +51,17 @@ Deno.serve(async (req) => {
       dayEnd: s.day_end,
       lastMorning: s.last_morning,
       lastHourly: s.last_hourly,
+      lastCompletedAt: s.last_completed_at,
+      followUpSent: s.follow_up_sent !== false,
     });
     if (!plan) {
       out.skipped++;
       continue;
     }
     // Claim this slot first (compare-and-set), so overlapping runs can never send the same message twice.
-    const col = plan.kind === 'morning' ? 'last_morning' : 'last_hourly';
-    const claimed = plan.kind === 'morning' ? plan.claim.last_morning : plan.claim.last_hourly;
-    const prev = s[col] ?? null;
+    const col = plan.kind === 'morning' ? 'last_morning' : plan.kind === 'followup' ? 'follow_up_sent' : 'last_hourly';
+    const claimed = plan.kind === 'morning' ? plan.claim.last_morning : plan.kind === 'followup' ? true : plan.claim.last_hourly;
+    const prev = s[col] ?? (plan.kind === 'followup' ? false : null);
     let upd = db.from('push_subscriptions').update({ [col]: claimed }).eq('user_id', s.user_id).eq('endpoint', s.endpoint);
     upd = prev === null ? upd.is(col, null) : upd.eq(col, prev);
     const { data: won, error: claimErr } = await upd.select('endpoint');
@@ -77,7 +79,7 @@ Deno.serve(async (req) => {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ title: plan.notice.title, body: plan.notice.body, tag: plan.kind === 'morning' ? 'stardust-morning' : 'stardust-hourly' }),
+        JSON.stringify({ title: plan.notice.title, body: plan.notice.body, tag: plan.kind === 'morning' ? 'stardust-morning' : plan.kind === 'followup' ? 'stardust-followup' : 'stardust-hourly' }),
         { TTL: plan.kind === 'morning' ? 3600 : 3000, urgency: 'normal' },
       );
       out.sent++;

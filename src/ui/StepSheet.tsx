@@ -19,13 +19,14 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
   const prevStatus = useRef(st.status);
   useEffect(() => {
     if (prevStatus.current !== 'done' && st.status === 'done') {
-      showUndo(copy.name, () => apply((x) => undoStep(x, id)));
+      showUndo(copy.name, () => apply((x) => undoStep(x, id))); // undo also clears completedAt so a pending 5-min nudge is cancelled
       requestAnimationFrame(() => document.querySelector('.sheet-body .success')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
     }
     prevStatus.current = st.status;
   }, [st.status, id, copy.name, apply, showUndo]);
-  const doMarkDone = () => apply((x) => markStepDone(x, id));
-  const doComplete = () => apply((x) => completeStep(x, id));
+  const now = () => new Date().toISOString();
+  const doMarkDone = () => apply((x) => markStepDone(x, id, now()));
+  const doComplete = () => apply((x) => completeStep(x, id, now()));
   const doUndo = () => { hide(); apply((x) => undoStep(x, id)); };
 
   return (
@@ -142,7 +143,7 @@ function useStepTimer(id: 'meditate' | 'momentum') {
   useEffect(() => {
     if (status !== 'started') setRunning(false);
   }, [status]);
-  useTicker(running, () => apply((x) => addTimedProgress(x, id, speed)));
+  useTicker(running, () => apply((x) => addTimedProgress(x, id, speed, new Date().toISOString())));
   const target = stepTarget(s, id);
   const progress = s.day.steps[id].progress;
   return { running, setRunning, remaining: target - progress, fraction: progress / target, fast: s.settings.fastTimers, status };

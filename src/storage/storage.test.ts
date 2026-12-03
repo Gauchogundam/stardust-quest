@@ -55,5 +55,6 @@ describe('LocalStorageAdapter', () => {
     expect(loaded?.level).toBe(3);
     expect(loaded?.totalJoules).toBe(77);
     expect(loaded?.day.steps.elixir.status).toBe('started');
+    expect(loaded?.day.completedAt).toEqual({});
   });
 });

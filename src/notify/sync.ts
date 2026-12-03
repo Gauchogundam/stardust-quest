@@ -71,7 +71,7 @@ export async function syncAll(prefs: NotifyPrefs, cards: CardInfo[], date: strin
       );
       if (error) throw error;
     }
-    const rows = cards.map((c) => ({ user_id: uid, card_id: c.id, title: c.title, bell_on: !prefs.bellsOff.includes(c.id), done: c.done, position: c.position, for_date: date, updated_at: new Date().toISOString() }));
+    const rows = cards.map((c) => ({ user_id: uid, card_id: c.id, title: c.title, bell_on: !prefs.bellsOff.includes(c.id), done: c.done, position: c.position, for_date: date, completed_at: c.done && c.completedAt ? c.completedAt : null, updated_at: new Date().toISOString() }));
     const { error } = await sb().from('reminders').upsert(rows, { onConflict: 'user_id,card_id' });
     if (error) throw error;
     // drop today's extras that are no longer in the list

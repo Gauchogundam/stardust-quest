@@ -28,6 +28,7 @@ export class LocalStorageAdapter implements StorageAdapter {
         ...oldDay,
         spellToolIds: Array.isArray(oldDay.spellToolIds) ? oldDay.spellToolIds : oldDay.spellToolId ? [oldDay.spellToolId] : [],
         addedTools: Array.isArray(oldDay.addedTools) ? oldDay.addedTools : [],
+        completedAt: oldDay.completedAt && typeof oldDay.completedAt === 'object' ? oldDay.completedAt : {},
       };
       delete (day as { spellToolId?: unknown }).spellToolId;
       // Round 3: the pasted music link is gone (replaced by the track list).

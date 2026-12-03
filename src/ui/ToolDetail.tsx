@@ -13,7 +13,7 @@ export function ToolDetail({ id, onClose }: { id: string; onClose: () => void })
   const onList = dayTools(s).includes(id);
   const { showUndo, hide } = useToast();
   const markTool = () => {
-    apply((x) => completeTool(x, id));
+    apply((x) => completeTool(x, id, new Date().toISOString()));
     showUndo(copy.name, () => apply((x) => undoTool(x, id)));
   };
 

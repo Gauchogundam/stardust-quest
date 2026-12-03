@@ -41,6 +41,8 @@ export interface DayState {
   addedTools: string[];
   toolsDone: string[];
   ended: boolean;
+  /** ISO timestamps for cards finished today, keyed by step id or 'tool:<id>'. Used for the 5-minute follow-up reminder. */
+  completedAt: Record<string, string>;
 }
 
 /** The 10 level-up reward types from the spec, in the spec's order. */

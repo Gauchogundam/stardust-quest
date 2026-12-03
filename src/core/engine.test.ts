@@ -198,6 +198,15 @@ describe('undo a done step or tool', () => {
     expect(s.day.steps.meditate.status).toBe('idle');
     expect(stepsDone(s)).toBe(0);
   });
+  it('records completedAt when a card is finished and clears it on undo (cancels a pending 5-min nudge)', () => {
+    const at = '2026-12-03T16:02:00.000Z';
+    const m = markStepDone(fresh(), 'meditate', at);
+    expect(m.day.completedAt.meditate).toBe(at);
+    expect(undoStep(m, 'meditate').day.completedAt.meditate).toBeUndefined();
+    const t1 = completeTool(addToToday(fresh(), 'tool1', true), 'tool1', at);
+    expect(t1.day.completedAt['tool:tool1']).toBe(at);
+    expect(undoTool(t1, 'tool1').day.completedAt['tool:tool1']).toBeUndefined();
+  });
 });
 
 describe('momentum / 2x', () => {

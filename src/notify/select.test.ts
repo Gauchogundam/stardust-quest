@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MORNING_BODY, MORNING_TITLE, buildNotice, currentReminder, inQuietHours, localTime, planPush, toMinutes, type ReminderRow } from '../../supabase/functions/_shared/select';
+import { FOLLOW_UP_MIN, MORNING_BODY, MORNING_TITLE, buildNotice, currentReminder, inQuietHours, localTime, planPush, toMinutes, type ReminderRow } from '../../supabase/functions/_shared/select';
 
 const D = '2026-12-02';
 const mk = (id: string, pos: number, o: Partial<ReminderRow> = {}): ReminderRow => ({ card_id: id, title: id.toUpperCase(), bell_on: true, done: false, position: pos, for_date: D, ...o });
@@ -126,10 +126,11 @@ describe('morning message and day start (round 3)', () => {
     expect(planPush(cards, at('22:00'), { ...o, lastMorning: D })).toBeNull();
     expect(planPush(cards, at('20:00'), { ...o, dayEnd: '20:00', lastMorning: D })).toBeNull();
   });
-  it('hourly goes out once per hour and only in the first 15 minutes (cron ticks every 15)', () => {
+  it('hourly goes out once per hour and only on the hour (cron ticks every 5 minutes)', () => {
     const base = { ...o, lastMorning: D };
     expect(planPush(cards, at('12:00'), base)?.claim).toEqual({ last_hourly: `${D}T12` });
     expect(planPush(cards, at('12:00'), { ...base, lastHourly: `${D}T12` })).toBeNull();
+    expect(planPush(cards, at('12:05'), base)).toBeNull();
     expect(planPush(cards, at('12:15'), base)).toBeNull();
     expect(planPush(cards, at('12:30'), base)).toBeNull();
     expect(planPush(cards, at('13:00'), { ...base, lastHourly: `${D}T12` })?.kind).toBe('hourly');
@@ -150,4 +151,50 @@ describe('morning message and day start (round 3)', () => {
     expect(toMinutes('25:00')).toBeNull();
   });
   it('old hourly helper still works', () => expect(buildNotice(cards, noon, opts)?.card_id).toBe('meditate'));
+});
+
+describe('5-minute follow-up after a finished card', () => {
+  const after = [mk('meditate', 0, { done: true }), mk('momentum', 1)];
+  const at = (hhmm: string) => new Date(Date.UTC(2026, 11, 2, Number(hhmm.slice(0, 2)) + 6, Number(hhmm.slice(3))));
+  const o = { ...opts, dayStart: '08:00', dayEnd: '22:00', lastMorning: D, lastHourly: null as string | null, lastCompletedAt: '2026-12-02T16:02:00.000Z', followUpSent: false };
+  // 10:02 Regina = 16:02Z
+
+  it('is one Time for: the current card, about 5 minutes after the previous card was finished', () => {
+    expect(FOLLOW_UP_MIN).toBe(5);
+    expect(planPush(after, at('10:02'), o)).toBeNull();
+    expect(planPush(after, at('10:06'), o)).toBeNull();
+    const p = planPush(after, at('10:07'), o);
+    expect(p?.kind).toBe('followup');
+    expect(p?.notice).toEqual({ title: 'Stardust Quest', body: 'Time for: MOMENTUM', card_id: 'momentum' });
+    expect(p?.claim).toEqual({ follow_up_sent: true });
+  });
+  it('sends the follow-up only once, then the regular hourly reminder at 11:00', () => {
+    expect(planPush(after, at('10:07'), { ...o, followUpSent: true })).toBeNull();
+    const hourly = planPush(after, at('11:00'), { ...o, followUpSent: true });
+    expect(hourly?.kind).toBe('hourly');
+    expect(hourly?.notice.body).toBe('Time for: MOMENTUM');
+    expect(planPush(after, at('11:00'), { ...o, followUpSent: true, lastHourly: `${D}T11` })).toBeNull();
+  });
+  it('holds the hourly reminder until after the 5-minute nudge (complete at 10:56)', () => {
+    const late = { ...o, lastCompletedAt: '2026-12-02T16:56:00.000Z' };
+    expect(planPush(after, at('11:00'), late)).toBeNull();
+    expect(planPush(after, at('11:01'), late)?.kind).toBe('followup');
+    expect(planPush(after, at('12:00'), { ...late, followUpSent: true })?.kind).toBe('hourly');
+  });
+  it('undo cancels a pending nudge (followUpSent true, lastCompletedAt cleared)', () => {
+    const cancelled = { ...o, lastCompletedAt: null, followUpSent: true };
+    expect(planPush(after, at('10:07'), cancelled)).toBeNull();
+    // current card after a full undo of Meditate would be Meditate; still no follow-up
+    expect(planPush([mk('meditate', 0), mk('momentum', 1)], at('10:07'), cancelled)).toBeNull();
+  });
+  it('does not follow up when the next card is already done, or its bell is off (then names the one after)', () => {
+    expect(planPush([mk('meditate', 0, { done: true }), mk('momentum', 1, { done: true })], at('10:07'), o)).toBeNull();
+    expect(planPush([mk('meditate', 0, { done: true }), mk('momentum', 1, { bell_on: false }), mk('elixir', 2)], at('10:07'), o)?.notice.body).toBe('Time for: ELIXIR');
+  });
+  it('respects day end, quiet hours, and the master switch, and never stacks with the morning message', () => {
+    expect(planPush(after, at('10:07'), { ...o, enabled: false })).toBeNull();
+    expect(planPush(after, at('22:07'), { ...o, lastCompletedAt: at('22:02').toISOString() })).toBeNull();
+    const morningTick = planPush([mk('meditate', 0)], at('08:00'), { ...opts, dayStart: '08:00', dayEnd: '22:00', lastMorning: null, lastCompletedAt: '2026-12-02T13:55:00.000Z', followUpSent: false });
+    expect(morningTick?.kind).toBe('morning');
+  });
 });
