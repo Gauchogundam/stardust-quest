@@ -107,7 +107,10 @@ export interface Labels {
   obRemindTitle: string;
   obRemindBody: string;
   obNext: string;
+  obBack: string;
   obLater: string;
+  redoSetup: string;
+  redoSetupHelp: string;
   obFinish: string;
   obTurnOn: string;
   close: string;

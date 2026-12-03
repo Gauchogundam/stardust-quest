@@ -15,7 +15,8 @@ export function Onboarding() {
   if (prefs.onboarded) return null;
 
   const later = () => setPrefs({ onboarded: true });
-  const finish = () => setPrefs({ onboarded: true });
+  const finish = () => setPrefs({ onboarded: true, dayStart: start, dayEnd: end });
+  const back = () => setStep((n) => Math.max(0, n - 1));
   const dots = (
     <div className="onboard-dots" aria-hidden>
       {[0, 1, 2, 3].map((i) => <i key={i} className={i === step ? 'on' : ''} />)}
@@ -27,6 +28,9 @@ export function Onboarding() {
       <Backdrop />
       <div className="sheet-body" style={{ justifyContent: 'center' }}>
         <div className="card center">
+          {step > 0 && (
+            <button type="button" className="link onboard-back" onClick={back} aria-label={L.obBack}>‹ {L.obBack}</button>
+          )}
           {dots}
           {step === 0 && (
             <>
@@ -59,7 +63,7 @@ export function Onboarding() {
               <button className={`btn big ${perm === 'default' ? '' : 'primary'}`} onClick={finish}>{L.obFinish}</button>
             </>
           )}
-          {step < 3 && <button className="link" onClick={later}>{L.obLater}</button>}
+          <button className="link" onClick={later}>{L.obLater}</button>
         </div>
       </div>
     </div>

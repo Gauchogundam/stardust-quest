@@ -16,6 +16,7 @@ export const DEFAULT_DAY_START = '08:00';
 export const DEFAULT_DAY_END = '22:00';
 export const defaultPrefs: NotifyPrefs = { enabled: true, quietStart: 22, quietEnd: 8, bellsOff: [], dayStart: null, dayEnd: null, onboarded: false };
 const KEY = 'stardust-quest-notify-v1';
+export const PREFS_EVENT = 'stardust-quest-prefs';
 
 export const isTime = (v: unknown): v is string => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const hourOf = (t: string) => Number(t.slice(0, 2));
@@ -50,5 +51,6 @@ export function loadPrefs(): NotifyPrefs {
 }
 export function savePrefs(p: NotifyPrefs) {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* ignore */ }
+  try { window.dispatchEvent(new Event(PREFS_EVENT)); } catch { /* no window in tests */ }
 }
 export const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;

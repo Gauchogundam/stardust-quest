@@ -20,6 +20,8 @@ export function Me({ openEnd }: { openEnd: () => void }) {
         <h1>{skin.icons.me} {L.meTitle}</h1>
       </header>
 
+      <MyDay />
+
       <section className="card center">
         <h2>{skin.icons.level} {L.levelName} {s.level}</h2>
         <Gauge fraction={s.levelJoules / need} level={s.level} caption={L.eodGauge(s.levelJoules, need)} instant />
@@ -50,7 +52,6 @@ export function Me({ openEnd }: { openEnd: () => void }) {
         </ul>
       </section>
 
-      <MyDay />
       <section className="card">
         <h2>🎵 {L.musicCreditsTitle}</h2>
         <Credits />

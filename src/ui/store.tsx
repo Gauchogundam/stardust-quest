@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { createInitialState, resetAll, resolveThemeMode, rollover, type GameState, type ThemeMode } from '../core';
+import { PREFS_EVENT, loadPrefs } from '../notify/prefs';
 import type { StorageAdapter } from '../storage';
 import { getSkin, type Skin } from '../skins';
 
@@ -69,13 +70,39 @@ export function GameProvider({ storage, children }: { storage: StorageAdapter; c
 
   const skin = getSkin(state?.settings.skinId ?? 'magic');
 
-  // Local hour, refreshed every minute, drives the automatic day/night look.
-  const [hour, setHour] = useState(() => new Date().getHours());
+  // Local time, re-checked every minute (and when the app comes back), drives Auto day/night.
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const id = setInterval(() => setHour(new Date().getHours()), 30_000);
-    return () => clearInterval(id);
+    const tick = () => setNow(new Date());
+    const id = setInterval(tick, 60_000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, []);
-  const mode = resolveThemeMode(hour, state?.settings.themeOverride ?? 'auto');
+  // Auto follows "My day" when set. Prefs live outside game state, so listen for edits.
+  const [dayWindow, setDayWindow] = useState(() => {
+    const p = loadPrefs();
+    return { dayStart: p.dayStart, dayEnd: p.dayEnd };
+  });
+  useEffect(() => {
+    const read = () => {
+      const p = loadPrefs();
+      setDayWindow({ dayStart: p.dayStart, dayEnd: p.dayEnd });
+    };
+    window.addEventListener(PREFS_EVENT, read);
+    window.addEventListener('storage', read);
+    return () => {
+      window.removeEventListener(PREFS_EVENT, read);
+      window.removeEventListener('storage', read);
+    };
+  }, []);
+  const mode = resolveThemeMode(
+    { hour: now.getHours(), minute: now.getMinutes() },
+    state?.settings.themeOverride ?? 'auto',
+    dayWindow,
+  );
 
   // Apply the skin's variables for the current look to the page.
   useEffect(() => {

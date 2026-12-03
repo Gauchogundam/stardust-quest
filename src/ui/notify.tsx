@@ -112,6 +112,8 @@ export function MyDay() {
           <button className="link small" onClick={() => setPrefs({ dayStart: null, dayEnd: null })}>{L.dayClearButton}</button>
         </>
       )}
+      <button className="btn" onClick={() => setPrefs({ onboarded: false })}>{L.redoSetup}</button>
+      <p className="muted small">{L.redoSetupHelp}</p>
     </section>
   );
 }

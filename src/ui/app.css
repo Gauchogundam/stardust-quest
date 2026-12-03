@@ -266,3 +266,4 @@ p { margin: 6px 0; }
 .day-row { display: flex; gap: 12px; flex-wrap: wrap; }
 .day-row label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .day-row .time-input { font-size: 18px; min-height: 44px; padding: 6px 10px; }
+.onboard-back { align-self: flex-start; margin: 0; }
