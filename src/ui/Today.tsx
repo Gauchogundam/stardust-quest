@@ -1,10 +1,10 @@
-import { STEP_IDS, canCompleteTool, canMarkDone, completeTool, dayTools, markStepDone, unopenedChests, unopenedEnvelopes, type StepId } from '../core';
+import { STEP_IDS, dayTools, unopenedChests, unopenedEnvelopes, type StepId } from '../core';
 import { SideMeters } from './SideMeters';
 import { useGame } from './store';
 import { Bell, ReminderBanner } from './notify';
 
 export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) => void; openEnd: () => void; openTool: (id: string) => void }) {
-  const { state: s, skin, apply } = useGame();
+  const { state: s, skin } = useGame();
   const L = skin.labels;
   const extras = dayTools(s);
   const waiting = unopenedEnvelopes(s).length + unopenedChests(s).length;
@@ -20,17 +20,10 @@ export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) 
             <span className="step-icon" aria-hidden>{t.icon}</span>
             <span className="step-text">
               <span className="step-name">{t.name}</span>
-              <span className="step-sub">{L.extraTag}</span>
+              <span className="step-sub">{isDone ? L.toolDone : L.extraTag}</span>
             </span>
           </button>
           <Bell cardId={`tool:${id}`} name={t.name} />
-          {isDone ? (
-            <span className="badge good">{L.toolDone}</span>
-          ) : (
-            <button className="btn small" disabled={!canCompleteTool(s, id)} onClick={() => apply((x) => completeTool(x, id))}>
-              {L.doTool}
-            </button>
-          )}
         </div>
       </li>
     );
@@ -63,11 +56,8 @@ export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) 
                       </span>
                     </span>
                   </button>
-                  {canMarkDone(s, id) && (
-                    <button type="button" className="tick" aria-label={`${L.markAsDone}: ${copy.name}`} title={L.markAsDone} onClick={() => apply((x) => markStepDone(x, id))}>✓</button>
-                  )}
+                  <Bell cardId={id} name={copy.name} />
                 </div>
-                <Bell cardId={id} name={copy.name} />
               </li>,
               id === 'spell' ? extraRows : null,
             ];
