@@ -32,9 +32,13 @@ export function ToolDetail({ id, onClose }: { id: string; onClose: () => void })
 
         {t.unlocked ? (
           <>
+            {copy.howTo ? (
+              <details className="card about-tool">
+                <summary>About this tool</summary>
+                <AboutBody text={copy.howTo} />
+              </details>
+            ) : null}
             <div className="card">
-              <h2>{L.howToTitle}</h2>
-              <p className="small" style={{ whiteSpace: 'pre-line' }}>{copy.howTo}</p>
               <h2>Helps with</h2>
               <div className="tool-tags">
                 {(TOOLS.find((x) => x.id === id)?.problems ?? []).map((pid) => (
@@ -86,6 +90,61 @@ export function ToolDetail({ id, onClose }: { id: string; onClose: () => void })
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function Inline({ text }: { text: string }) {
+  const bits: (string | { k: number; italic?: boolean; bold?: boolean; t: string })[] = [];
+  const re = /\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let k = 0;
+  while ((m = re.exec(text))) {
+    if (m.index > last) bits.push(text.slice(last, m.index));
+    bits.push(m[1] !== undefined ? { k: k++, bold: true, t: m[1] } : { k: k++, italic: true, t: m[2] });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) bits.push(text.slice(last));
+  return (
+    <>
+      {bits.map((b, i) => (typeof b === 'string' ? <span key={i}>{b}</span> : b.bold ? <strong key={b.k}>{b.t}</strong> : <em key={b.k}>{b.t}</em>))}
+    </>
+  );
+}
+
+function AboutBody({ text }: { text: string }) {
+  const blocks = text.split(/\n{2,}/);
+  return (
+    <div className="about-body">
+      {blocks.map((block, i) => {
+        const lines = block.split('\n').filter((l) => l !== '---');
+        if (!lines.length) return null;
+        if (lines.every((l) => l.startsWith('> '))) {
+          return <blockquote key={i}>{lines.map((l) => l.replace(/^>\s?/, '')).join(' ')}</blockquote>;
+        }
+        if (lines.every((l) => /^[-*] /.test(l))) {
+          return (
+            <ul key={i}>
+              {lines.map((l, j) => <li key={j}><Inline text={l.replace(/^[-*]\s/, '')} /></li>)}
+            </ul>
+          );
+        }
+        return (
+          <div key={i}>
+            {lines.map((l, j) => {
+              const h = l.match(/^(#{1,3})\s+(.*)$/);
+              if (h) {
+                const Tag = (`h${h[1].length + 1}` as 'h2' | 'h3' | 'h4');
+                return <Tag key={j}><Inline text={h[2]} /></Tag>;
+              }
+              if (/^[-*] /.test(l)) return <li key={j}><Inline text={l.replace(/^[-*]\s/, '')} /></li>;
+              if (l.startsWith('> ')) return <blockquote key={j}>{l.replace(/^>\s?/, '')}</blockquote>;
+              return <p key={j}><Inline text={l} /></p>;
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }

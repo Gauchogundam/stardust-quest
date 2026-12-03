@@ -136,7 +136,7 @@ export const tools: Skin['tools'] = Object.fromEntries(
     {
       name: tl.name,
       description: tl.text === tl.name ? `From your Inner OS Toolbox (${tl.kind})` : tl.text,
-      howTo: `${tl.text}\n\n${PH}: how-to steps for this tool are TBD (Katja writes them).`,
+      howTo: tl.about,
       icon: tl.icon,
     },
   ]),

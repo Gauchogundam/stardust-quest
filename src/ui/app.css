@@ -308,3 +308,16 @@ p { margin: 6px 0; }
 
 .spell-pick { width: 100%; text-align: left; }
 .spell-swap { z-index: 12; }
+
+.about-tool > summary { cursor: pointer; font-weight: 700; font-family: var(--font-display, serif); font-size: 18px; color: var(--title, var(--ink)); list-style: none; display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.about-tool > summary::-webkit-details-marker { display: none; }
+.about-tool > summary::before { content: '▸'; color: var(--accent); font-size: 16px; }
+.about-tool[open] > summary::before { content: '▾'; }
+.about-body { display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
+.about-body p { margin: 0; }
+.about-body h2, .about-body h3, .about-body h4 { margin: 8px 0 0; color: var(--title, var(--ink)); }
+.about-body h2 { font-size: 18px; }
+.about-body h3, .about-body h4 { font-size: 16px; }
+.about-body ul, .about-body li { margin: 0; padding: 0; }
+.about-body ul { padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.about-body blockquote { margin: 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--surface-dim, var(--card-strong)); border-radius: 0 10px 10px 0; }

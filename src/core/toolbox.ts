@@ -2,8 +2,9 @@
 // (https://app.notion.com/p/1b9351023fa280679afde4fe2c9bcba3). Wording is hers, lightly trimmed.
 // PLACEHOLDER: which belief/problem each tool supports (`problems`) is a first guess for Katja to tweak,
 // except tool1-tool3 whose problem tags come from the Topic column in her Notion Toolbox.
-// PLACEHOLDER: the how-to steps are not written yet; howTo repeats her line.
+// Descriptions (`about`) come from her Notion page bodies, synced into src/data/toolDescriptions.json.
 // Core stays UI-free: no React, no skin imports.
+import toolDescriptions from '../data/toolDescriptions.json';
 
 export interface ToolEntry {
   id: string;
@@ -15,9 +16,11 @@ export interface ToolEntry {
   icon: string;
   /** problem ids (see persona.ts PROBLEMS) this tool supports */
   problems: string[];
+  /** her page body / notes, shown under "About this tool". Empty if she hasn't written one yet. */
+  about: string;
 }
 
-export const TOOLS: ToolEntry[] = [
+const BASE: Omit<ToolEntry, 'about'>[] = [
   { id: "tool1", name: "Prime the pump", text: "Prime the pump", kind: "Tool", icon: "⛽", problems: ["procrastination", "blocks"] },
   { id: "tool2", name: "Practice feeling good for no reason", text: "Practice feeling good for no reason", kind: "Tool", icon: "🌈", problems: ["pit", "bad"] },
   { id: "tool3", name: "Old news / stop time", text: "Old news/stop time", kind: "Tool", icon: "⏳", problems: ["overwhelm", "pit"] },
@@ -58,6 +61,11 @@ export const TOOLS: ToolEntry[] = [
   { id: "tool38", name: "Talk about what you want and why, not how", text: "Talk about what you want and why, not how", kind: "Tool", icon: "🗣️", problems: ["blocks", "worry"] },
   { id: "tool39", name: "Pick a nice outfit and take a picture", text: "Pick a nice outfit and take a picture", kind: "Tool", icon: "📸", problems: ["unworthy", "bad"] },
 ];
+
+export const TOOLS: ToolEntry[] = BASE.map((t) => ({
+  ...t,
+  about: String((toolDescriptions as { descriptions: Record<string, string> }).descriptions[t.id] ?? ''),
+}));
 
 export const TOOL_NOTION_URL = 'https://app.notion.com/p/1b9351023fa280679afde4fe2c9bcba3';
 
