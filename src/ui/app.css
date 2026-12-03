@@ -305,3 +305,6 @@ p { margin: 6px 0; }
 .problem strong { font-size: 18px; }
 .flip, .flip-inner { min-height: 330px; }
 .mirror-list .check { align-items: flex-start; }
+
+.spell-pick { width: 100%; text-align: left; }
+.spell-swap { z-index: 12; }

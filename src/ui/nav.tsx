@@ -18,6 +18,8 @@ export interface NavState {
   popup: PopupId | null;
   /** Mirror persona walkthrough step 0–4 while it is on screen; null otherwise */
   persona: number | null;
+  /** short Spell of the Day swap list is open */
+  spellSwap: boolean;
 }
 
 export const rootNav = (): NavState => ({
@@ -29,10 +31,11 @@ export const rootNav = (): NavState => ({
   onboardStep: loadPrefs().onboarded ? null : 0,
   popup: null,
   persona: null,
+  spellSwap: false,
 });
 
 const same = (a: NavState, b: NavState) =>
-  a.tab === b.tab && a.step === b.step && a.toolId === b.toolId && a.eod === b.eod && a.pickMode === b.pickMode && a.onboardStep === b.onboardStep && a.popup === b.popup && a.persona === b.persona;
+  a.tab === b.tab && a.step === b.step && a.toolId === b.toolId && a.eod === b.eod && a.pickMode === b.pickMode && a.onboardStep === b.onboardStep && a.popup === b.popup && a.persona === b.persona && a.spellSwap === b.spellSwap;
 
 function isNav(x: unknown): x is NavState {
   return !!x && typeof x === 'object' && 'tab' in x && 'onboardStep' in x;
@@ -90,7 +93,7 @@ export function NavProvider({ children }: { children: ReactNode }) {
         history.replaceState(dest, '');
         return;
       }
-      const s = isNav(e.state) ? { ...rootNav(), ...e.state, persona: (e.state as Partial<NavState>).persona ?? null } : rootNav();
+      const s = isNav(e.state) ? { ...rootNav(), ...e.state, persona: (e.state as Partial<NavState>).persona ?? null, spellSwap: !!(e.state as Partial<NavState>).spellSwap } : rootNav();
       navRef.current = s;
       setNav(s);
     };

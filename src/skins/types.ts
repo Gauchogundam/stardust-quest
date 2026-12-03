@@ -55,6 +55,10 @@ export interface Labels {
   spellPickDone: string;
   spellChoose: string;
   spellChosen: string;
+  spellSwap: string;
+  spellSwapTitle: string;
+  spellSwapHint: string;
+  spellUse: string;
   pillAll: string;
   pillStarred: string;
   pillLocked: string;

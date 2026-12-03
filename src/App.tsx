@@ -7,6 +7,7 @@ import { ToolDetail } from './ui/ToolDetail';
 import { Toolbox } from './ui/Toolbox';
 import { Today } from './ui/Today';
 import { Onboarding } from './ui/Onboarding';
+import { SpellSwap } from './ui/SpellSwap';
 import { PersonaFlow } from './ui/PersonaFlow';
 import { Backdrop } from './ui/common';
 import { useGame } from './ui/store';
@@ -16,17 +17,16 @@ export default function App() {
   const { state: s, skin } = useGame();
   const L = skin.labels;
   const { nav, push, goBack } = useNav();
-  const { tab, step, toolId, eod, pickMode } = nav;
+  const { tab, step, toolId, eod, pickMode, spellSwap } = nav;
 
-  const startPick = () => push({ persona: null, step: null, toolId: null, eod: false, popup: null, pickMode: true, tab: 'toolbox' });
-  const donePick = () => push({ persona: null, pickMode: false, tab: 'today', step: 'spell', toolId: null, eod: false, popup: null });
+  const startPick = () => push({ persona: null, spellSwap: false, step: null, toolId: null, eod: false, popup: null, pickMode: true, tab: 'toolbox' });
+  const donePick = () => push({ persona: null, spellSwap: false, pickMode: false, tab: 'today', step: 'spell', toolId: null, eod: false, popup: null });
   const openStep = (id: StepId) => {
-    if (id === 'spell' && s.day.spellToolIds.length === 0 && s.day.steps.spell.status === 'idle' && !s.day.ended) startPick();
-    else push({ persona: null, tab: 'today', step: id, toolId: null, eod: false, popup: null, pickMode: false });
+    push({ persona: null, tab: 'today', step: id, toolId: null, eod: false, popup: null, pickMode: false, spellSwap: false });
   };
   const goTab = (t: Tab) => {
-    if (t === tab && !step && !toolId && !eod && !pickMode && !nav.popup) return;
-    push({ persona: null, tab: t, step: null, toolId: null, eod: false, popup: null, pickMode: false });
+    if (t === tab && !step && !toolId && !eod && !pickMode && !nav.popup && !spellSwap) return;
+    push({ persona: null, tab: t, step: null, toolId: null, eod: false, popup: null, pickMode: false, spellSwap: false });
   };
 
   const tabs: { id: Tab; icon: string; label: string }[] = [
@@ -54,6 +54,7 @@ export default function App() {
       </nav>
 
       {step && <StepSheet id={step} onClose={goBack} onPickTools={startPick} />}
+      {spellSwap && <SpellSwap />}
       {toolId && <ToolDetail id={toolId} onClose={goBack} />}
       {eod && <EndOfDay onClose={goBack} />}
       {nav.persona !== null && <PersonaFlow />}

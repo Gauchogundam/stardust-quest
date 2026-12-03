@@ -6,3 +6,4 @@ export * from './theme';
 export * from './persona';
 export * from './toolbox';
 export * from './mirror';
+export * from './spell';

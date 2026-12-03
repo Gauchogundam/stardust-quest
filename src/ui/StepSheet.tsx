@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   MOVEMENT_MOVE_COUNT, STAR_NOTE_MAX, STARDUST_MAX, STEP_RULES, VERSIONS, addStar, addTimedProgress, canComplete, canMarkDone,
   canUndoStep, completeStep, dayMultiplier, isVersionUnlocked, markStepDone, selectVersion, setStepData, startStep, stepBaseJoules, stepTarget,
-  starsToday, undoStep, updateSettings, SPELL_MAX_TOOLS, MUSIC_TRACKS, trackById, creditLine, MIRROR_ACTIONS, fillFeeling, mirrorKey, type MirrorAction, type StepId,
+  starsToday, undoStep, updateSettings, MUSIC_TRACKS, trackById, creditLine, MIRROR_ACTIONS, fillFeeling, mirrorKey, type MirrorAction, type StepId,
 } from '../core';
 import { Backdrop, Meter, StardustMini, mmss, round, useTicker } from './common';
 import { TrackPlayer } from './MusicPlayer';
@@ -325,24 +325,29 @@ function TransformationBody() {
   );
 }
 
-function SpellBody({ onPickTools }: { onPickTools: () => void }) {
+function SpellBody({ onPickTools: _onPickTools }: { onPickTools: () => void }) {
   const { state: s, skin } = useGame();
   const L = skin.labels;
+  const { push } = useNav();
   const off = s.day.steps.spell.status === 'done' || s.day.ended;
-  const chosen = s.day.spellToolIds;
+  const tid = s.day.spellToolIds[0];
+  const copy = tid ? skin.tools[tid] : null;
   return (
     <div className="card">
-      <h2>{L.spellChosenTitle} ({chosen.length}/{SPELL_MAX_TOOLS})</h2>
-      {chosen.length === 0 && <p className="muted small">{L.spellNone}</p>}
-      <ul className="chosen-tools">
-        {chosen.map((tid) => (
-          <li key={tid}>
-            <span className="step-icon" aria-hidden>{skin.tools[tid].icon}</span>
-            <span className="grow">{skin.tools[tid].name}</span>
-          </li>
-        ))}
-      </ul>
-      {!off && <button className="btn" onClick={onPickTools}>{skin.icons.toolbox} {L.spellAddEdit}</button>}
+      <h2>{L.spellChosenTitle}</h2>
+      {!copy && <p className="muted small">{L.spellNone}</p>}
+      {copy && tid && (
+        <button className="tool-main spell-pick" onClick={() => push({ toolId: tid })} aria-label={copy.name}>
+          <span className="step-icon" aria-hidden>{copy.icon}</span>
+          <span className="grow">
+            <span className="step-name">{copy.name}</span>
+            <span className="step-sub">{copy.description}</span>
+          </span>
+        </button>
+      )}
+      {!off && copy && (
+        <button className="btn small" onClick={() => push({ spellSwap: true })}>{L.spellSwap}</button>
+      )}
     </div>
   );
 }

@@ -58,7 +58,7 @@ export const steps: Skin['steps'] = {
     name: 'Spell of the Day',
     icon: '📜',
     summary: 'Pick one tool or spell from the tool list, and it becomes your task for the day.',
-    versions: versions('TBD (placeholder: pick 1 tool)', 'TBD (placeholder: pick 1 tool)', 'pick 2 tools', 'pick 3 tools'),
+    versions: versions('One suggested tool (you can swap it)', 'One suggested tool (you can swap it)', 'One suggested tool, more joules', 'One suggested tool, even more joules'),
     more: more('Spell of the Day'),
   },
   starjar: {

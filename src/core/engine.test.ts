@@ -6,7 +6,7 @@ import {
 } from './engine';
 import { REWARD_TYPES, STEP_IDS } from './types';
 import { mirrorKey } from './mirror';
-import { STARTING_UNLOCKED_TOOLS, STEP_RULES, TOOL_COST, joulesForLevel, TOOL_IDS, SPELL_MAX_TOOLS, STAR_NOTE_MAX, VERSIONS, DAY_STARTS_HOUR, NIGHT_STARTS_HOUR } from './rules';
+import { STARTING_UNLOCKED_TOOLS, STEP_RULES, TOOL_COST, joulesForLevel, TOOL_IDS, STAR_NOTE_MAX, VERSIONS, DAY_STARTS_HOUR, NIGHT_STARTS_HOUR } from './rules';
 import { MUSIC_TRACKS, trackById, creditLine } from './music';
 import { canMarkDone, canUndoStep, canUndoTool, markStepDone, stepTarget, undoStep, undoTool } from './engine';
 import { existsSync, statSync } from 'node:fs';
@@ -25,6 +25,12 @@ function meditateFull(s = fresh()) {
 }
 
 const LOCKED_TOOL = TOOL_IDS[TOOL_IDS.length - 1];
+/** Today's list now also includes the Spell of the Day suggestion, in TOOL_IDS order. */
+const listed = (s: ReturnType<typeof fresh>, ...ids: string[]) => {
+  const set = new Set([...ids, ...s.day.spellToolIds]);
+  return TOOL_IDS.filter((id) => set.has(id));
+};
+
 
 describe('meditate / stardust', () => {
   it('15 minutes fills the bar completely and finishes the step', () => {
@@ -258,20 +264,18 @@ describe('tap steps', () => {
     s = setStepData(s, 'transformation', mirrorKey(ids[ids.length - 1]), true);
     expect(canComplete(s, 'transformation')).toBe(true);
   });
-  it('spell: pick unlocked tools (several, up to the max), then complete', () => {
-    let s = startStep(free(), 'spell');
-    expect(toggleSpellTool(s, LOCKED_TOOL).day.spellToolIds).toEqual([]); // locked tool
-    expect(canComplete(s, 'spell')).toBe(false);
-    s = toggleSpellTool(s, 'tool2');
+  it('spell comes with one suggested tool, so you can finish once you begin', () => {
+    const s = startStep(free(), 'spell');
+    expect(s.day.spellToolIds).toHaveLength(1);
+    expect(canComplete(s, 'spell')).toBe(true);
     expect(completeStep(s, 'spell').day.steps.spell.status).toBe('done');
-    s = toggleSpellTool(toggleSpellTool(toggleSpellTool(s, 'tool1'), 'tool3'), 'tool4');
-    expect(s.day.spellToolIds).toHaveLength(SPELL_MAX_TOOLS); // 4th ignored
-    s = toggleSpellTool(s, 'tool1'); // toggles off
-    expect(s.day.spellToolIds).toEqual(['tool2', 'tool3']);
+    expect(toggleSpellTool(s, LOCKED_TOOL).day.spellToolIds).toEqual(s.day.spellToolIds);
   });
-  it('spell tools can be chosen before beginning the step', () => {
-    const s = toggleSpellTool(free(), 'tool1');
-    expect(s.day.spellToolIds).toEqual(['tool1']);
+  it('spell tools can still be chosen before beginning the step', () => {
+    const suggested = free().day.spellToolIds[0];
+    const other = TOOL_IDS.find((id) => id !== suggested && id !== LOCKED_TOOL)!;
+    const s = toggleSpellTool(free(), other);
+    expect(s.day.spellToolIds).toContain(other);
     expect(s.day.steps.spell.status).toBe('idle');
   });
   it('star jar counts stars typed today; empty notes ignored', () => {
@@ -324,14 +328,14 @@ describe('toolbox', () => {
   it('extra tools in today\'s list = pinned (every day) + added for today only', () => {
     let s = pinTool(fresh(), 'tool1', true);
     s = addToToday(s, 'tool3', true);
-    expect(dayTools(s)).toEqual(['tool1', 'tool3']);
+    expect(dayTools(s)).toEqual(listed(s, 'tool1', 'tool3'));
     expect(addToToday(s, LOCKED_TOOL, true).day.addedTools).toEqual(['tool3']); // locked tool
     s = addToToday(s, 'tool3', false);
-    expect(dayTools(s)).toEqual(['tool1']);
+    expect(dayTools(s)).toEqual(listed(s, 'tool1'));
     // next day: pinned stays, added-today is gone
     s = addToToday(s, 'tool2', true);
     const n = rollover(s, '2026-12-02');
-    expect(dayTools(n)).toEqual(['tool1']);
+    expect(dayTools(n)).toEqual(listed(n, 'tool1'));
   });
   it('extra tools can be done once per day, earn joules', () => {
     let s = updateSettings(addToToday(pinTool(fresh(), 'tool1', true), 'tool2', true), { ignoreStardustCost: true });
@@ -339,7 +343,8 @@ describe('toolbox', () => {
     s = completeTool(s, 'tool2');
     expect(dayJoules(s).base).toBe(6);
     expect(completeTool(s, 'tool1').day.toolsDone).toHaveLength(2);
-    expect(completeTool(updateSettings(fresh(), { ignoreStardustCost: true }), 'tool1').day.toolsDone).toHaveLength(0); // not in today's list
+    const leftover = TOOL_IDS.find((id) => id !== LOCKED_TOOL && !fresh().day.spellToolIds.includes(id))!;
+    expect(completeTool(updateSettings(fresh(), { ignoreStardustCost: true }), leftover).day.toolsDone).toHaveLength(0); // not in today's list
     expect(completeTool(updateSettings(fresh(), { ignoreStardustCost: false }), 'tool1').day.toolsDone).toHaveLength(0);
   });
 });

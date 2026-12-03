@@ -31,6 +31,7 @@ import {
 } from './types';
 import { emptyPersona, problemById } from './persona';
 import { MIRROR_ACTIONS, actionsForStage, mirrorKey, stageFor, type MirrorAction } from './mirror';
+import { pickSuggestion, spellSwapOptions } from './spell';
 
 export type Rng = () => number;
 
@@ -60,7 +61,7 @@ export function createInitialState(todayDate: string): GameState {
   TOOL_IDS.forEach((id, i) => {
     tools[id] = { unlocked: i < STARTING_UNLOCKED_TOOLS, pinned: false, starred: false, sectionId: null };
   });
-  return planMirrorDay({
+  return planSpellDay(planMirrorDay({
     version: 1,
     day: newDay(todayDate),
     dayCount: 0,
@@ -78,7 +79,7 @@ export function createInitialState(todayDate: string): GameState {
     persona: emptyPersona(),
     mirror: { completedDays: 0 },
     nextId: 1,
-  });
+  }));
 }
 
 function genId(s: GameState, prefix: string): [GameState, string] {
@@ -94,11 +95,34 @@ const datePart = (key: string) => key.split('~')[0];
 export function rollover(s: GameState, todayDate: string, force = false, actions: MirrorAction[] = MIRROR_ACTIONS): GameState {
   if (!force && datePart(s.day.dayKey) === todayDate) return s;
   // A day with nothing earned just disappears; otherwise it is closed and its joules wait in an envelope.
+  const prevSpell = s.day.spellToolIds[0];
   let next = s.day.ended || dayJoules(s).total === 0 ? s : endDay(s);
   const dayCount = next.dayCount + 1;
   const key = force ? `${todayDate}~${dayCount}` : todayDate;
   next = { ...next, dayCount, day: newDay(key) };
-  return planMirrorDay(next, actions);
+  return planSpellDay(planMirrorDay(next, actions), prevSpell);
+}
+
+/**
+ * Make sure today has exactly one suggested Spell of the Day tool (unlocked).
+ * Leaves a pick alone once it is set, so a swap sticks for the day. A new day starts empty and gets a fresh pick.
+ */
+export function planSpellDay(s: GameState, prevId?: string): GameState {
+  if (s.day.steps.spell.status === 'done') return s;
+  const valid = s.day.spellToolIds.filter((id) => s.tools[id]?.unlocked);
+  if (valid.length >= 1) {
+    if (valid.length === 1 && s.day.spellToolIds.length === 1 && valid[0] === s.day.spellToolIds[0]) return s;
+    return { ...s, day: { ...s.day, spellToolIds: [valid[0]] } };
+  }
+  const picked = pickSuggestion(s, prevId);
+  return { ...s, day: { ...s.day, spellToolIds: picked ? [picked] : [] } };
+}
+
+/** Replace today's suggestion with one of the short swap-list tools. */
+export function swapSpellTool(s: GameState, toolId: string): GameState {
+  if (s.day.ended || s.day.steps.spell.status === 'done') return s;
+  if (!spellSwapOptions(s).includes(toolId)) return s;
+  return { ...s, day: { ...s.day, spellToolIds: [toolId] } };
 }
 
 // ---------- costs / helpers ----------
@@ -373,7 +397,7 @@ export function starTool(s: GameState, toolId: string, starred: boolean): GameSt
 
 /** Extra tools in today's list: pinned ones (every day) plus ones added for today only. Unlocked tools only. */
 export function dayTools(s: GameState): string[] {
-  return TOOL_IDS.filter((id) => s.tools[id].unlocked && (s.tools[id].pinned || s.day.addedTools.includes(id)));
+  return TOOL_IDS.filter((id) => s.tools[id].unlocked && (s.tools[id].pinned || s.day.addedTools.includes(id) || s.day.spellToolIds.includes(id)));
 }
 
 export function addToToday(s: GameState, toolId: string, on: boolean): GameState {

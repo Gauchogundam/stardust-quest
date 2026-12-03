@@ -11,6 +11,7 @@ import {
   confirmGoal,
   personaStepReady,
   planMirrorDay,
+  refreshSpellSuggestion,
   problemById,
   setPersonaLook,
   setPersonaName,
@@ -96,7 +97,7 @@ export function PersonaFlow() {
     push({ persona: 4 });
   };
   const done = () => {
-    apply((x) => planMirrorDay(completePersona(x)));
+    apply((x) => refreshSpellSuggestion(planMirrorDay(completePersona(x))));
     finishPersona();
   };
 
