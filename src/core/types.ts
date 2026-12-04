@@ -77,6 +77,8 @@ export interface Envelope {
     levelAfter: number;
     joulesAfter: number;
     chestIds: string[];
+    /** the letter (sample content) inside this envelope */
+    letterId?: string;
   };
 }
 
@@ -88,6 +90,8 @@ export interface Chest {
   opened: boolean;
   /** set when a 'tool' chest unlocks a new Toolbox tool */
   unlockedToolId?: string;
+  /** wardrobe piece found in this chest */
+  pieceId?: string;
 }
 
 export interface ToolState {
@@ -146,5 +150,21 @@ export interface GameState {
   persona: PersonaState;
   /** Mirror progression: days where every checklist action was done. Not calendar days. */
   mirror: { completedDays: number };
+  /** Dress-up wardrobe: pieces owned (start pieces + chest finds) and saved looks */
+  wardrobe: WardrobeState;
   nextId: number;
+}
+
+export interface SavedLook {
+  id: string;
+  name: string;
+  /** slot -> piece id */
+  pieces: Record<string, string>;
+  /** the goal feeling it was saved for ('' if none) */
+  feeling: string;
+}
+
+export interface WardrobeState {
+  owned: string[];
+  looks: SavedLook[];
 }

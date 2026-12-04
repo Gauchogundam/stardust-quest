@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { STEP_IDS, dayJoules, endDay, joulesForLevel, openChest, openEnvelope, stepsDone, type Chest, type Envelope } from '../core';
-import { Backdrop, Gauge } from './common';
+import { CHEST_REWARDS, STEP_IDS, dayJoules, endDay, joulesForLevel, letterById, openChest, openEnvelope, pieceById, stepsDone, type Chest, type Envelope } from '../core';
+import { Backdrop, Gauge, SampleTag } from './common';
 import { useGame } from './store';
 
 export function EndOfDay({ onClose }: { onClose: () => void }) {
@@ -92,6 +92,8 @@ function EnvelopeView({ env, onNext }: { env: Envelope; onNext: () => void }) {
         )}
       </div>
 
+      {env.opened && env.result?.letterId && <LetterCard letterId={env.result.letterId} />}
+
       {env.opened && env.result && <LevelProgress result={env.result} />}
 
       {chests.map((c, i) => (i <= firstClosed || firstClosed === -1 ? <ChestView key={c.id} chest={c} /> : null))}
@@ -141,6 +143,8 @@ function ChestView({ chest }: { chest: Chest }) {
   const L = skin.labels;
   const ChestArt = skin.visuals.Chest;
   const reward = skin.rewards[chest.rewardType];
+  const content = CHEST_REWARDS[chest.rewardType];
+  const piece = chest.pieceId ? pieceById(chest.pieceId) : undefined;
   return (
     <div className="card center chest-card">
       <h2>{L.eodLevelUp(chest.level)}</h2>
@@ -156,12 +160,35 @@ function ChestView({ chest }: { chest: Chest }) {
       {chest.opened && (
         <div className="reveal reward">
           <p className="reward-banner">✨ {L.eodRewardUnlocked}</p>
-          <p className="reward-title">{reward.icon} {reward.title}</p>
-          <p className="small">{reward.description}</p>
+          <p className="reward-title">{reward.icon} {content.title} {content.sample && <SampleTag />}</p>
+          <p className="small">{content.text}</p>
           {chest.unlockedToolId && <p className="good small">{L.eodToolUnlocked(skin.tools[chest.unlockedToolId].name)}</p>}
-          <p className="warn small">{L.eodPlaceholderReward}</p>
+          {piece && (
+            <div className="piece-found">
+              <span className="swatch big" style={{ background: piece.color }} aria-hidden>{piece.emoji}</span>
+              <span className="grow">
+                <strong>New wardrobe piece: {piece.name}</strong> {piece.sample && <SampleTag />}
+                <span className="small muted block">{piece.bonus ? `Bonus: +${piece.bonus.joules} joules on ${skin.steps[piece.bonus.step].name} when you wear it.` : 'Looks only, just for style.'} It is in your wardrobe now.</span>
+              </span>
+            </div>
+          )}
         </div>
       )}
+    </div>
+  );
+}
+
+const KIND_LABEL = { note: 'A note', portal: 'Portal page', sidequest: 'Side quest card' } as const;
+
+function LetterCard({ letterId }: { letterId: string }) {
+  const l = letterById(letterId);
+  if (!l) return null;
+  return (
+    <div className={`card letter ${l.kind}`}>
+      <p className="letter-kind small">{l.kind === 'sidequest' ? '🗺️' : l.kind === 'portal' ? '🚪' : '✉️'} {KIND_LABEL[l.kind]} {l.sample && <SampleTag />}</p>
+      <h2>{l.title}</h2>
+      <p className="letter-text">{l.text}</p>
+      {l.from && <p className="letter-from small">from {l.from}</p>}
     </div>
   );
 }

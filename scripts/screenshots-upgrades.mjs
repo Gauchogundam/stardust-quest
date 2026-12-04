@@ -95,7 +95,66 @@ async function item1(label, when) {
   await r.ctx.close();
 }
 
-const items = { 1: item1 };
+
+/** Edit the saved game in the page and reload (for setting up a level-up quickly). */
+async function patchSave(page, fn) {
+  await page.waitForTimeout(400);
+  await page.evaluate((src) => {
+    const s = JSON.parse(localStorage.getItem('stardust-quest:v1'));
+    const f = new Function('s', src);
+    localStorage.setItem('stardust-quest:v1', JSON.stringify(f(s) ?? s));
+  }, fn);
+  await page.reload();
+  await page.waitForSelector('.tabbar');
+  await page.waitForTimeout(300);
+}
+
+async function item2(label, when) {
+  const { ctx, page, shot } = await open(label, when);
+  await patchSave(page, 's.levelJoules = 49;');
+  await page.locator('.step-main', { hasText: 'Elixir' }).click();
+  await settle(page);
+  await page.getByRole('button', { name: /Mark as done/ }).first().click();
+  await page.clock.runFor(15000);
+  await page.goBack();
+  await settle(page);
+  await page.getByRole('button', { name: /End my day/ }).click();
+  await settle(page);
+  await page.locator('.eod .btn.primary').first().click();
+  await settle(page);
+  const before = await fx(page);
+  await page.getByRole('button', { name: /Tap the envelope|envelope/i }).first().click();
+  await settle(page, 600);
+  const afterLetter = await fx(page);
+  check(afterLetter.notes > before.notes && afterLetter.vibrate.length === before.vibrate.length + 1, `${label}: letter opening chimes and buzzes ${JSON.stringify(afterLetter.vibrate.at(-1))}`);
+  const letter = page.locator('.letter');
+  check((await letter.count()) === 1, `${label}: the envelope holds a letter`);
+  check((await letter.locator('.sample-tag').count()) === 1, `${label}: letter is labelled Sample`);
+  check((await page.getByText('PLACEHOLDER').count()) === 0, `${label}: no PLACEHOLDER on the rewards screen`);
+  console.log(`${label}: letter =`, (await letter.innerText()).replace(/\s+/g, ' '));
+  await page.clock.runFor(3000);
+  await letter.scrollIntoViewIfNeeded();
+  await settle(page);
+  await shot('01-letter');
+  const chestBtn = page.getByRole('button', { name: /chest/i }).first();
+  await chestBtn.scrollIntoViewIfNeeded();
+  const b2 = await fx(page);
+  await chestBtn.click();
+  await settle(page, 600);
+  const a2 = await fx(page);
+  check(a2.notes > b2.notes && JSON.stringify(a2.vibrate.at(-1)) === '[40,60,40,60,90]', `${label}: chest opening chimes and buzzes ${JSON.stringify(a2.vibrate.at(-1))}`);
+  const reward = page.locator('.chest-card .reward');
+  check((await reward.locator('.sample-tag').count()) >= 2, `${label}: chest reward and wardrobe piece labelled Sample`);
+  check((await page.locator('.piece-found').count()) === 1, `${label}: chest adds a wardrobe piece`);
+  console.log(`${label}: chest =`, (await reward.innerText()).replace(/\s+/g, ' '));
+  await page.clock.runFor(3000);
+  await reward.scrollIntoViewIfNeeded();
+  await settle(page);
+  await shot('02-chest');
+  await ctx.close();
+}
+
+const items = { 1: item1, 2: item2 };
 
 try {
   const fn = items[ITEM];

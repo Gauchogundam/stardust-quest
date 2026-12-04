@@ -97,4 +97,15 @@ describe('LocalStorageAdapter', () => {
     await new LocalStorageAdapter('k').save({ ...s, settings: { ...s.settings, feedbackMuted: true } });
     expect((await new LocalStorageAdapter('k').load())?.settings.feedbackMuted).toBe(true);
   });
+  it('migrates a save from before the wardrobe: start pieces owned, no looks; old chests and envelopes still load', async () => {
+    const s = createInitialState('2026-12-01');
+    const old = JSON.parse(JSON.stringify(s));
+    delete old.wardrobe;
+    old.chests = [{ id: 'chest1', level: 2, rewardType: 'portal', opened: true }];
+    mem.set('k', JSON.stringify(old));
+    const loaded = await new LocalStorageAdapter('k').load();
+    expect(loaded?.wardrobe.owned).toEqual(s.wardrobe.owned);
+    expect(loaded?.wardrobe.looks).toEqual([]);
+    expect(loaded?.chests[0].rewardType).toBe('portal');
+  });
 });

@@ -1,0 +1,41 @@
+{
+  "_readme": "SAMPLE content for Katja to replace with her own writing. Keep each id the same, change the words. Every item has \"sample\": true, which shows a Sample label in the app; set it to false once the text is yours. Letters = small rewards (one per evening envelope). Chests = big rewards (one per level-up, keyed by reward type) and each chest also adds the next wardrobe piece.",
+  "letters": [
+    { "id": "l1", "kind": "note", "sample": true, "from": "Dot", "title": "A note passed in class", "text": "Meet me at the roller rink on Saturday. Bring your Walkman. I swear the jukebox played a song that doesn't exist yet." },
+    { "id": "l2", "kind": "portal", "sample": true, "title": "Portal page", "text": "Gran's hallway closet smells like cedar and rain. Tonight, for one second, the back wall was not there." },
+    { "id": "l3", "kind": "sidequest", "sample": true, "title": "Side quest card", "text": "Find one thing from the 1980s at home or in a thrift shop, and wear it or carry it for a day." },
+    { "id": "l4", "kind": "note", "sample": true, "from": "Mr. Ambrose", "title": "A card tucked in a record sleeve", "text": "Some records only play for the right listener. Come by the shop. Bring the feeling you want, not your money." },
+    { "id": "l5", "kind": "portal", "sample": true, "title": "Portal page", "text": "The static on channel 13 drew a door. You pressed your palm to the glass and it was warm, like a hand pressing back." },
+    { "id": "l6", "kind": "sidequest", "sample": true, "title": "Side quest card", "text": "Write a postcard to your future self and hide it somewhere you will find it in a month." }
+  ],
+  "chests": {
+    "tool": { "sample": true, "title": "A sealed tool envelope", "text": "Mr. Ambrose slides a new tool across the counter. It is already in your Toolbox." },
+    "ability": { "sample": true, "title": "New ability: rewind", "text": "Your Walkman can rewind a bad moment by ten seconds, just enough to choose a better thought." },
+    "quest": { "sample": true, "title": "Big side quest", "text": "Dress as your persona for a whole day. Take one photo you love." },
+    "portal": { "sample": true, "title": "Portal chapter", "text": "The closet wall opens for a full minute. On the other side, the sky is the colour of a cassette label." },
+    "mail": { "sample": true, "title": "Mail drop", "text": "A real postcard is on its way to you. (Sample: the mail part is not built yet.)" },
+    "sendSpell": { "sample": true, "title": "Send a spell", "text": "Write three kind lines to someone you pick and send them however you like." },
+    "jackpot": { "sample": true, "title": "Joules jackpot", "text": "Dot wins the rink raffle and splits it with you. Treat yourself to something small today." },
+    "persona": { "sample": true, "title": "Persona chapter", "text": "A new 1986 look for your persona: the roller rink regular, glitter laces and all." },
+    "song": { "sample": true, "title": "A song for you", "text": "A mixtape with your name on it. Side A is for the morning, side B for before bed." },
+    "guild": { "sample": true, "title": "Guild door", "text": "A door with a moth carved in it. Someone on the other side knows your name." }
+  },
+  "wardrobe": [
+    { "id": "w-top-tee", "slot": "top", "name": "Plain white tee", "emoji": "👕", "color": "#f4f1ea", "start": true, "sample": true },
+    { "id": "w-top-sweater", "slot": "top", "name": "Cosy oversized sweater", "emoji": "🧶", "color": "#c98bb9", "start": true, "sample": true },
+    { "id": "w-bottom-jeans", "slot": "bottom", "name": "Blue jeans", "emoji": "👖", "color": "#4f6fa8", "start": true, "sample": true },
+    { "id": "w-bottom-skirt", "slot": "bottom", "name": "Swishy skirt", "emoji": "🩰", "color": "#e7a7b8", "start": true, "sample": true },
+    { "id": "w-shoes-sneakers", "slot": "shoes", "name": "Everyday sneakers", "emoji": "👟", "color": "#d9d9d9", "start": true, "sample": true },
+    { "id": "w-shoes-boots", "slot": "shoes", "name": "Comfy boots", "emoji": "🥾", "color": "#7a5236", "start": true, "sample": true },
+    { "id": "w-extra-scrunchie", "slot": "extra", "name": "Scrunchie", "emoji": "🎀", "color": "#e35d8f", "start": true, "sample": true },
+    { "id": "w-extra-walkman", "slot": "extra", "name": "Walkman", "emoji": "📼", "color": "#333a45", "start": true, "sample": true, "bonus": { "step": "momentum", "joules": 2 } },
+    { "id": "w-top-windbreaker", "slot": "top", "name": "Neon windbreaker", "emoji": "🧥", "color": "#39d0c3", "sample": true, "bonus": { "step": "movement", "joules": 3 } },
+    { "id": "w-shoes-jelly", "slot": "shoes", "name": "Glitter jelly shoes", "emoji": "✨", "color": "#b48cf2", "sample": true, "bonus": { "step": "elixir", "joules": 3 } },
+    { "id": "w-extra-hoops", "slot": "extra", "name": "Big hoop earrings", "emoji": "⭕", "color": "#f2c14e", "sample": true },
+    { "id": "w-bottom-leggings", "slot": "bottom", "name": "Rink leggings", "emoji": "🌈", "color": "#8e5bd8", "sample": true, "bonus": { "step": "movement", "joules": 2 } },
+    { "id": "w-top-denim", "slot": "top", "name": "Denim jacket with pins", "emoji": "📌", "color": "#5a7fb5", "sample": true },
+    { "id": "w-extra-moth", "slot": "extra", "name": "Moth brooch", "emoji": "🦋", "color": "#a3b18a", "sample": true, "bonus": { "step": "meditate", "joules": 3 } },
+    { "id": "w-shoes-skates", "slot": "shoes", "name": "Roller skates", "emoji": "🛼", "color": "#ff7aa2", "sample": true },
+    { "id": "w-bottom-velvet", "slot": "bottom", "name": "Velvet trousers", "emoji": "🍷", "color": "#7b2d43", "sample": true, "bonus": { "step": "starjar", "joules": 2 } }
+  ]
+}

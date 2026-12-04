@@ -1,6 +1,6 @@
 // Small storage interface. v1 = localStorage. To move to Supabase later, write another
 // class that implements StorageAdapter and pass it to <GameProvider storage={...}>.
-import { createInitialState, defaultSettings, planMirrorDay, planSpellDay, problemById, type GameState } from '../core';
+import { STARTING_PIECES, createInitialState, defaultSettings, planMirrorDay, planSpellDay, problemById, type GameState } from '../core';
 
 export interface StorageAdapter {
   load(): Promise<GameState | null>;
@@ -60,6 +60,11 @@ export class LocalStorageAdapter implements StorageAdapter {
         persona: migratePersona({ ...base.persona, ...data.persona, look: { ...base.persona.look, ...data.persona?.look }, abilities: Array.isArray(data.persona?.abilities) ? data.persona.abilities : [] }),
         lifetime: { ...base.lifetime, ...data.lifetime },
         mirror: { completedDays: Math.max(0, Number(data.mirror?.completedDays) || 0) },
+        // Older saves had no wardrobe: start pieces are always owned, chest finds and saved looks are kept.
+        wardrobe: {
+          owned: [...new Set([...STARTING_PIECES, ...(Array.isArray(data.wardrobe?.owned) ? data.wardrobe.owned : [])])],
+          looks: Array.isArray(data.wardrobe?.looks) ? data.wardrobe.looks : [],
+        },
       } as GameState));
     } catch {
       return null;

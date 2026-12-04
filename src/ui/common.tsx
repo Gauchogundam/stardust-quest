@@ -92,3 +92,8 @@ export function Backdrop() {
   const Scene = skin.visuals.Scene;
   return <Scene mode={mode} />;
 }
+
+/** Visible label on anything that is stand-in content for Katja to replace. */
+export function SampleTag() {
+  return <span className="sample-tag" title="Sample text, Katja will replace it">Sample</span>;
+}

@@ -32,6 +32,7 @@ import {
 import { emptyPersona, problemById } from './persona';
 import { MIRROR_ACTIONS, actionsForStage, mirrorKey, stageFor, type MirrorAction } from './mirror';
 import { pickSuggestion, spellSwapOptions } from './spell';
+import { STARTING_PIECES, letterForIndex, nextChestPiece } from './content';
 
 export type Rng = () => number;
 
@@ -79,6 +80,7 @@ export function createInitialState(todayDate: string): GameState {
     settings: { ...defaultSettings },
     persona: emptyPersona(),
     mirror: { completedDays: 0 },
+    wardrobe: { owned: [...STARTING_PIECES], looks: [] },
     nextId: 1,
   }));
 }
@@ -495,6 +497,7 @@ export function openEnvelope(s: GameState, envelopeId: string, rng: Rng = Math.r
     levelAfter: level,
     joulesAfter: into,
     chestIds,
+    letterId: letterForIndex(s.envelopes.filter((e) => e.opened).length).id,
   };
   return {
     ...state,
@@ -507,7 +510,7 @@ export function openEnvelope(s: GameState, envelopeId: string, rng: Rng = Math.r
   };
 }
 
-/** Open a chest. A 'tool' reward unlocks the next locked Toolbox tool. Other types are placeholders. */
+/** Open a chest. A 'tool' reward unlocks the next locked Toolbox tool; every chest adds the next wardrobe piece. Texts are in sampleContent.json. */
 export function openChest(s: GameState, chestId: string): GameState {
   const chest = s.chests.find((c) => c.id === chestId);
   if (!chest || chest.opened) return s;
@@ -517,10 +520,13 @@ export function openChest(s: GameState, chestId: string): GameState {
     unlockedToolId = TOOL_IDS.find((id) => !s.tools[id].unlocked);
     if (unlockedToolId) tools = { ...s.tools, [unlockedToolId]: { ...s.tools[unlockedToolId], unlocked: true } };
   }
+  // Every chest also holds the next wardrobe piece (until all are found).
+  const piece = nextChestPiece(s.wardrobe.owned);
   return {
     ...s,
     tools,
-    chests: s.chests.map((c) => (c.id === chestId ? { ...c, opened: true, unlockedToolId } : c)),
+    wardrobe: piece ? { ...s.wardrobe, owned: [...s.wardrobe.owned, piece.id] } : s.wardrobe,
+    chests: s.chests.map((c) => (c.id === chestId ? { ...c, opened: true, unlockedToolId, pieceId: piece?.id } : c)),
   };
 }
 

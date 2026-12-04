@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { joulesForLevel, unopenedChests, updateSettings, type ThemeOverride } from '../core';
+import { CHEST_REWARDS, joulesForLevel, pieceById, unopenedChests, updateSettings, type ThemeOverride } from '../core';
 import { skins } from '../skins';
-import { Gauge, Segmented } from './common';
+import { Gauge, SampleTag, Segmented } from './common';
 import { useGame } from './store';
 import { Credits } from './StepSheet';
 import { MyDay, ReminderSettings } from './notify';
@@ -49,8 +49,8 @@ export function Me({ openEnd }: { openEnd: () => void }) {
             <li key={c.id}>
               <span className="step-icon">{skin.rewards[c.rewardType].icon}</span>
               <span className="grow">
-                <span className="step-name">{L.levelName} {c.level}: {skin.rewards[c.rewardType].title}</span>
-                <span className="step-sub">{L.eodPlaceholderReward}</span>
+                <span className="step-name">{L.levelName} {c.level}: {CHEST_REWARDS[c.rewardType].title} {CHEST_REWARDS[c.rewardType].sample && <SampleTag />}</span>
+                <span className="step-sub">{CHEST_REWARDS[c.rewardType].text}{c.pieceId && pieceById(c.pieceId) ? ` + ${pieceById(c.pieceId)!.emoji} ${pieceById(c.pieceId)!.name}` : ''}</span>
               </span>
             </li>
           ))}
