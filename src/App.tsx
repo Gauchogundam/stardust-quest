@@ -24,14 +24,14 @@ export default function App() {
   useFeedback(s);
   useVisualViewportInset();
 
-  const startPick = () => push({ persona: null, spellSwap: false, visit: false, step: null, toolId: null, eod: false, popup: null, pickMode: true, tab: 'toolbox' });
-  const donePick = () => push({ persona: null, spellSwap: false, visit: false, pickMode: false, tab: 'today', step: 'spell', toolId: null, eod: false, popup: null });
+  const startPick = () => push({ persona: null, spellSwap: false, visit: false, step: null, toolId: null, eod: false, eodNight: false, popup: null, pickMode: true, tab: 'toolbox' });
+  const donePick = () => push({ persona: null, spellSwap: false, visit: false, pickMode: false, tab: 'today', step: 'spell', toolId: null, eod: false, eodNight: false, popup: null });
   const openStep = (id: StepId) => {
-    push({ persona: null, tab: 'today', step: id, toolId: null, eod: false, popup: null, pickMode: false, spellSwap: false, visit: false });
+    push({ persona: null, tab: 'today', step: id, toolId: null, eod: false, eodNight: false, popup: null, pickMode: false, spellSwap: false, visit: false });
   };
   const goTab = (t: Tab) => {
     if (t === tab && !step && !toolId && !eod && !pickMode && !nav.popup && !spellSwap && !visit) return;
-    push({ persona: null, tab: t, step: null, toolId: null, eod: false, popup: null, pickMode: false, spellSwap: false, visit: false });
+    push({ persona: null, tab: t, step: null, toolId: null, eod: false, eodNight: false, popup: null, pickMode: false, spellSwap: false, visit: false });
   };
 
   const tabs: { id: Tab; icon: string; label: string }[] = [
@@ -44,10 +44,10 @@ export default function App() {
   return (
     <div className="app" data-boost={wandCharged(s) ? 'on' : 'off'}>
       <Backdrop />
-      {tab === 'today' && <Today openStep={openStep} openEnd={() => push({ eod: true, popup: null })} openTool={(id) => push({ toolId: id, eod: false, popup: null })} />}
-      {tab === 'toolbox' && <Toolbox pickMode={pickMode} onPickDone={donePick} openTool={(id) => push({ toolId: id, eod: false, popup: null })} />}
+      {tab === 'today' && <Today openStep={openStep} openEnd={() => push({ eod: true, eodNight: false, popup: null })} openTool={(id) => push({ toolId: id, eod: false, eodNight: false, popup: null })} />}
+      {tab === 'toolbox' && <Toolbox pickMode={pickMode} onPickDone={donePick} openTool={(id) => push({ toolId: id, eod: false, eodNight: false, popup: null })} />}
       {tab === 'jar' && <StarJar />}
-      {tab === 'me' && <Me openEnd={() => push({ eod: true, popup: null })} />}
+      {tab === 'me' && <Me openEnd={() => push({ eod: true, eodNight: false, popup: null })} />}
 
       <nav className="tabbar" aria-label="Main">
         {tabs.map((t) => (

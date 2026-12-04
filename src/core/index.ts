@@ -11,3 +11,5 @@ export * from './feedback';
 export * from './content';
 export * from './story';
 export * from './wardrobe';
+
+export * from './nightSky';

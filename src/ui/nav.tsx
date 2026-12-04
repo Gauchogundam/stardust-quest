@@ -22,6 +22,8 @@ export interface NavState {
   spellSwap: boolean;
   /** morning character visit scene is open */
   visit: boolean;
+  /** calm night ritual after confirming End my day, before the letter/chest flow */
+  eodNight: boolean;
 }
 
 export const rootNav = (): NavState => ({
@@ -35,10 +37,11 @@ export const rootNav = (): NavState => ({
   persona: null,
   spellSwap: false,
   visit: false,
+  eodNight: false,
 });
 
 const same = (a: NavState, b: NavState) =>
-  a.tab === b.tab && a.step === b.step && a.toolId === b.toolId && a.eod === b.eod && a.pickMode === b.pickMode && a.onboardStep === b.onboardStep && a.popup === b.popup && a.persona === b.persona && a.spellSwap === b.spellSwap && a.visit === b.visit;
+  a.tab === b.tab && a.step === b.step && a.toolId === b.toolId && a.eod === b.eod && a.pickMode === b.pickMode && a.onboardStep === b.onboardStep && a.popup === b.popup && a.persona === b.persona && a.spellSwap === b.spellSwap && a.visit === b.visit && a.eodNight === b.eodNight;
 
 function isNav(x: unknown): x is NavState {
   return !!x && typeof x === 'object' && 'tab' in x && 'onboardStep' in x;
@@ -96,7 +99,7 @@ export function NavProvider({ children }: { children: ReactNode }) {
         history.replaceState(dest, '');
         return;
       }
-      const s = isNav(e.state) ? { ...rootNav(), ...e.state, persona: (e.state as Partial<NavState>).persona ?? null, spellSwap: !!(e.state as Partial<NavState>).spellSwap, visit: !!(e.state as Partial<NavState>).visit } : rootNav();
+      const s = isNav(e.state) ? { ...rootNav(), ...e.state, persona: (e.state as Partial<NavState>).persona ?? null, spellSwap: !!(e.state as Partial<NavState>).spellSwap, visit: !!(e.state as Partial<NavState>).visit, eodNight: !!(e.state as Partial<NavState>).eodNight } : rootNav();
       navRef.current = s;
       setNav(s);
     };

@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { CHEST_REWARDS, STEP_IDS, dayJoules, endDay, joulesForLevel, CHARACTERS, STORY, eveningRecap, letterById, openChest, openEnvelope, pieceById, stepsDone, type Chest, type Envelope } from '../core';
 import { Backdrop, Gauge, SampleTag } from './common';
+import { NightSky } from './NightSky';
 import { useGame } from './store';
+import { useNav } from './nav';
 
 export function EndOfDay({ onClose }: { onClose: () => void }) {
   const { state: s, skin, apply } = useGame();
+  const { nav, push } = useNav();
   const L = skin.labels;
 
   const pickInitial = (): string | null => {
@@ -23,6 +26,10 @@ export function EndOfDay({ onClose }: { onClose: () => void }) {
 
   const env = s.envelopes.find((e) => e.id === focusId);
 
+  if (nav.eodNight) {
+    return <NightSky onContinue={onClose} onBack={onClose} />;
+  }
+
   const next = () => {
     const more = s.envelopes.find((e) => !e.opened && e.id !== focusId);
     if (more) setFocusId(more.id);
@@ -39,7 +46,7 @@ export function EndOfDay({ onClose }: { onClose: () => void }) {
       </div>
       <div className="sheet-body">
         {!env ? (
-          <Confirm onKeepGoing={onClose} onEnd={() => apply(endDay)} />
+          <Confirm onKeepGoing={onClose} onEnd={() => { apply(endDay); push({ eodNight: true }); }} />
         ) : (
           <EnvelopeView env={env} onNext={next} />
         )}

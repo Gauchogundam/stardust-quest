@@ -1,7 +1,7 @@
 // Juicy feedback: a chime made live with Web Audio (no recordings, no AI audio), a short buzz
 // (navigator.vibrate; quietly does nothing where unsupported, e.g. iOS), sparkles and a bar burst.
 import { useEffect, useRef, useState } from 'react';
-import { FEEDBACK, feedbackBetween, type FeedbackKind, type GameState } from '../core';
+import { FEEDBACK, NIGHT_TONE, feedbackBetween, type FeedbackKind, type GameState } from '../core';
 
 let ctx: AudioContext | null = null;
 
@@ -50,6 +50,29 @@ export function playChime(kind: FeedbackKind) {
       osc.start(t0 + n.at);
       osc.stop(t0 + n.at + n.len + 0.05);
     }
+  }
+}
+
+/** Very soft bedtime tone after End my day. No sparkles, no buzz. Mute silences it. */
+export function playNightTone(muted: boolean) {
+  if (muted) return;
+  const ac = audio();
+  if (!ac) return;
+  const t0 = ac.currentTime + 0.04;
+  const master = ac.createGain();
+  master.gain.value = NIGHT_TONE.gain;
+  master.connect(ac.destination);
+  for (const n of NIGHT_TONE.notes) {
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = n.f;
+    g.gain.setValueAtTime(0.0001, t0 + n.at);
+    g.gain.exponentialRampToValueAtTime(0.7, t0 + n.at + 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.at + n.len);
+    osc.connect(g).connect(master);
+    osc.start(t0 + n.at);
+    osc.stop(t0 + n.at + n.len + 0.05);
   }
 }
 

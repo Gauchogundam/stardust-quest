@@ -158,6 +158,8 @@ export const labels: Labels = {
   eodNext: 'Next',
   eodDone: 'Done for today',
   eodEmptyDay: 'Nothing earned today, but tomorrow is a new quest.',
+  eodStarMemory: 'Pick a star memory and hold that thought while you fall asleep.',
+  eodNightContinue: 'Continue',
   meTitle: 'Me',
   totalJoules: 'Total joules collected',
   lifetimeEarned: 'Stardust gathered (all time)',

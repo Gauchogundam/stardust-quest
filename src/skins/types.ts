@@ -187,6 +187,8 @@ export interface Labels {
   eodNext: string;
   eodDone: string;
   eodEmptyDay: string;
+  eodStarMemory: string;
+  eodNightContinue: string;
   // me
   meTitle: string;
   totalJoules: string;
