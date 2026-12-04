@@ -58,6 +58,14 @@ export function Me({ openEnd }: { openEnd: () => void }) {
       </section>
 
       <section className="card">
+        <h2>🔔 Sound and buzz</h2>
+        <label className="setting">
+          <input type="checkbox" checked={s.settings.feedbackMuted} onChange={(e) => apply((x) => updateSettings(x, { feedbackMuted: e.target.checked }))} />
+          <span><strong>Mute sound and buzz</strong><em>No chime and no vibration when you finish a step or open a letter or chest. Sparkles still show (unless your phone asks for reduced motion).</em></span>
+        </label>
+      </section>
+
+      <section className="card">
         <h2>🎵 {L.musicCreditsTitle}</h2>
         <Credits />
       </section>

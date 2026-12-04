@@ -262,6 +262,7 @@ export function Credits() {
               </li>
             ))}
           </ul>
+          <p className="small muted">Sound effects (chimes): made live in the app with Web Audio, no recordings and no AI audio, so no credit is needed.</p>
         </>
       )}
     </div>

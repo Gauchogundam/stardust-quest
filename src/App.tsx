@@ -11,6 +11,7 @@ import { SpellSwap } from './ui/SpellSwap';
 import { PersonaFlow } from './ui/PersonaFlow';
 import { Backdrop } from './ui/common';
 import { useGame } from './ui/store';
+import { Sparkles, useFeedback } from './ui/feedback';
 import { useNav, type Tab } from './ui/nav';
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
   const L = skin.labels;
   const { nav, push, goBack } = useNav();
   const { tab, step, toolId, eod, pickMode, spellSwap } = nav;
+  useFeedback(s);
 
   const startPick = () => push({ persona: null, spellSwap: false, step: null, toolId: null, eod: false, popup: null, pickMode: true, tab: 'toolbox' });
   const donePick = () => push({ persona: null, spellSwap: false, pickMode: false, tab: 'today', step: 'spell', toolId: null, eod: false, popup: null });
@@ -59,6 +61,7 @@ export default function App() {
       {eod && <EndOfDay onClose={goBack} />}
       {nav.persona !== null && <PersonaFlow />}
       <Onboarding />
+      <Sparkles />
     </div>
   );
 }

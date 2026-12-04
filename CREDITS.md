@@ -17,3 +17,10 @@ Changes: re-encoded to MP3 128 kbps; "Happy Bee" shortened to 3:00 with a fade-o
 | Beachfront Celebration | Kevin MacLeod | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Beachfront%20Celebration.mp3 | CC BY 4.0 |
 
 Artist site and license terms: https://incompetech.com/music/royalty-free/licenses/
+
+
+# Sound effects
+
+The chimes for finishing a step and opening a letter or chest are synthesized live in the browser with the
+Web Audio API (sine-wave bell notes, see src/core/feedback.ts and src/ui/feedback.tsx). No recorded audio files,
+no AI-generated audio, nothing to license.

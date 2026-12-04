@@ -7,3 +7,4 @@ export * from './persona';
 export * from './toolbox';
 export * from './mirror';
 export * from './spell';
+export * from './feedback';

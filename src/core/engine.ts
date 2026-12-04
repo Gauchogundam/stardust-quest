@@ -54,6 +54,7 @@ export const defaultSettings: Settings = {
   combineMomentumMovement: false,
   musicTrackId: '',
   themeOverride: 'auto',
+  feedbackMuted: false,
 };
 
 export function createInitialState(todayDate: string): GameState {

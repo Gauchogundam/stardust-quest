@@ -120,6 +120,8 @@ export interface Settings {
   musicTrackId: string;
   /** day/night look follows the clock ('auto'); tester can force one */
   themeOverride: ThemeOverride;
+  /** Me > Sound and buzz: true = no chime and no vibration */
+  feedbackMuted: boolean;
 }
 
 import type { PersonaState } from './persona';

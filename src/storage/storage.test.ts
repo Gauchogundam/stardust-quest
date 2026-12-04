@@ -88,4 +88,13 @@ describe('LocalStorageAdapter', () => {
     expect(loaded?.day.mirror.stage).toBe(1);
     expect(loaded?.day.mirror.actionIds.length).toBeGreaterThan(0);
   });
+  it('migrates a save from before sound and buzz: mute starts off, a saved mute stays', async () => {
+    const s = createInitialState('2026-12-01');
+    const old = JSON.parse(JSON.stringify(s));
+    delete old.settings.feedbackMuted;
+    mem.set('k', JSON.stringify(old));
+    expect((await new LocalStorageAdapter('k').load())?.settings.feedbackMuted).toBe(false);
+    await new LocalStorageAdapter('k').save({ ...s, settings: { ...s.settings, feedbackMuted: true } });
+    expect((await new LocalStorageAdapter('k').load())?.settings.feedbackMuted).toBe(true);
+  });
 });
