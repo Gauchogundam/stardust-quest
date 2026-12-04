@@ -23,11 +23,7 @@ export function Me({ openEnd }: { openEnd: () => void }) {
         <h1>{skin.icons.me} {L.meTitle}</h1>
       </header>
 
-      <MyDay />
-
-      <PersonaCard edit={() => push({ persona: 0 })} />
-
-      <section className="card center">
+      <section className="card center" data-me="level">
         <h2>{skin.icons.level} {L.levelName} {s.level}</h2>
         <Gauge fraction={s.levelJoules / need} level={s.level} caption={L.eodGauge(s.levelJoules, need)} instant />
       </section>
@@ -37,6 +33,10 @@ export function Me({ openEnd }: { openEnd: () => void }) {
         <div><span>{skin.icons.stardust}</span><strong>{Math.round(s.lifetime.stardustEarned)}</strong><em>{L.lifetimeEarned}</em></div>
         <div><span>{skin.icons.star}</span><strong>{s.stars.length}</strong><em>{L.starsCaught}</em></div>
       </section>
+
+      <MyDay />
+
+      <PersonaCard edit={() => push({ persona: 0 })} />
 
       <section className="card">
         <h2>🎁 {L.rewardsTitle}</h2>

@@ -374,6 +374,15 @@ p { margin: 6px 0; }
 .spell-flavour { margin: 4px 0 10px; font-style: italic; color: var(--accent2); }
 .row.gap { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 @media (prefers-reduced-motion: reduce) { .scene-line { animation: none; } }
+.scene-title { margin: 0; font-weight: 700; color: var(--accent2); }
+.story-popup-scrim { z-index: 40; }
+.story-popup { text-align: center; align-items: center; max-width: 340px; }
+.story-popup .silhouette { margin: 0 auto; }
+.story-popup-name { margin: 8px 0 0; font-weight: 700; font-family: var(--font-display, serif); font-size: 18px; color: var(--title, var(--ink)); display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.story-popup-scene { margin: 8px 0 0; font-size: 16px; }
+.story-popup-line { margin: 10px 0 14px; text-align: left; font-size: 16px; line-height: 1.55; }
+.letter-text + .letter-text { margin-top: 8px; }
+
 
 /* ---------- dress-up wardrobe ---------- */
 .wardrobe h3 { font-family: var(--font-display, serif); font-size: 16px; margin: 6px 0; color: var(--title, var(--ink)); }

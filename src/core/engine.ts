@@ -33,7 +33,7 @@ import { emptyPersona, problemById } from './persona';
 import { MIRROR_ACTIONS, actionsForStage, mirrorKey, stageFor, type MirrorAction } from './mirror';
 import { pickSuggestion, spellSwapOptions } from './spell';
 import { STARTING_PIECES, letterForIndex, nextChestPiece } from './content';
-import { SIDE_QUEST_JOULES, dayPlayed, todayScene } from './story';
+import { SIDE_QUEST_JOULES, applyStoryProgress, todayScene } from './story';
 import { outfitBonus, outfitChosen } from './wardrobe';
 
 export type Rng = () => number;
@@ -47,7 +47,7 @@ function newStep(): StepState {
 export function newDay(dayKey: string): DayState {
   const steps = {} as Record<StepId, StepState>;
   for (const id of STEP_IDS) steps[id] = newStep();
-  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false, completedAt: {}, mirror: { stage: 1, actionIds: [], counted: false }, visit: { seen: false, sideQuest: 'none' }, outfit: { pieces: {} } };
+  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false, completedAt: {}, mirror: { stage: 1, actionIds: [], counted: false }, visit: { seen: false, sideQuest: 'none' }, outfit: { pieces: {} }, storyAtStart: 0, storyPopup: null };
 }
 
 export const defaultSettings: Settings = {
@@ -83,7 +83,7 @@ export function createInitialState(todayDate: string): GameState {
     persona: emptyPersona(),
     mirror: { completedDays: 0 },
     wardrobe: { owned: [...STARTING_PIECES], looks: [], looksOnly: false },
-    story: { chapter: 0 },
+    story: { line: 0, seen: 0, endSeen: false },
     nextId: 1,
   }));
 }
@@ -103,11 +103,10 @@ export function rollover(s: GameState, todayDate: string, force = false, actions
   // A day with nothing earned just disappears; otherwise it is closed and its joules wait in an envelope.
   const prevSpell = s.day.spellToolIds[0];
   let next = s.day.ended || dayJoules(s).total === 0 ? s : endDay(s);
-  // The story moves on only after a day that was actually played.
-  if (dayPlayed(s)) next = { ...next, story: { chapter: next.story.chapter + 1 } };
+  // The story line index is already saved; a new day just remembers where it paused.
   const dayCount = next.dayCount + 1;
   const key = force ? `${todayDate}~${dayCount}` : todayDate;
-  next = { ...next, dayCount, day: newDay(key) };
+  next = { ...next, dayCount, day: { ...newDay(key), storyAtStart: next.story.line } };
   return planSpellDay(planMirrorDay(next, actions), prevSpell);
 }
 
@@ -256,7 +255,8 @@ export function addTimedProgress(s: GameState, id: 'meditate' | 'momentum', seco
       lifetime: { ...next.lifetime, stardustEarned: next.lifetime.stardustEarned + gain },
     };
   }
-  return becameDone && at ? stampCompleted(next, id, at) : next;
+  const stamped = becameDone && at ? stampCompleted(next, id, at) : next;
+  return applyStoryProgress(stamped, s);
 }
 
 export function setStepData(s: GameState, id: StepId, key: string, value: string | number | boolean): GameState {
@@ -301,7 +301,8 @@ export function completeStep(s: GameState, id: StepId, at?: string): GameState {
   if (!canComplete(s, id)) return s;
   let next = patchStep(s, id, { status: 'done' });
   if (id === 'transformation') next = countMirrorDay(next);
-  return at ? stampCompleted(next, id, at) : next;
+  const stamped = at ? stampCompleted(next, id, at) : next;
+  return applyStoryProgress(stamped, s);
 }
 
 /**
@@ -319,7 +320,8 @@ export function markStepDone(s: GameState, id: StepId, at?: string): GameState {
   if (id === 'transformation') data = { ...data, ...Object.fromEntries(begun.day.mirror.actionIds.map((a) => [mirrorKey(a), true])) };
   let next = patchStep(begun, id, { status: 'done', data });
   if (id === 'transformation') next = countMirrorDay(next);
-  return at ? stampCompleted(next, id, at) : next;
+  const stamped = at ? stampCompleted(next, id, at) : next;
+  return applyStoryProgress(stamped, s);
 }
 
 export const canMarkDone = (s: GameState, id: StepId) => !locked(s) && s.day.steps[id].status !== 'done';
@@ -348,7 +350,7 @@ export function undoStep(s: GameState, id: StepId): GameState {
   }
   next = patchStep(next, id, { status: 'idle', progress: 0 });
   if (id === 'transformation') next = uncountMirrorDay(next);
-  return clearCompleted(next, id);
+  return applyStoryProgress(clearCompleted(next, id), s);
 }
 
 export function canUndoTool(s: GameState, toolId: string): boolean {
@@ -504,7 +506,7 @@ export function endDay(s: GameState): GameState {
   if (s.day.ended) return s;
   const { base, multiplier, total } = dayJoules(s);
   const [n, id] = genId(s, 'env');
-  const envelope: Envelope = { id, dayKey: s.day.dayKey, base, multiplier, joules: total, opened: false, sceneId: todayScene(s).id };
+  const envelope: Envelope = { id, dayKey: s.day.dayKey, base, multiplier, joules: total, opened: false, sceneId: todayScene(s).id, storyFrom: s.day.storyAtStart, storyTo: s.story.line };
   return { ...n, day: { ...n.day, ended: true }, envelopes: [...n.envelopes, envelope] };
 }
 

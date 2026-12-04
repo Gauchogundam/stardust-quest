@@ -1,62 +1,174 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CHARACTERS, SIDE_QUEST_JOULES, STORY, STORY_MILESTONES, createInitialState, dayJoules, endDay, fillTool, linesUnlocked, markStepDone,
-  markVisitSeen, rollover, setSideQuest, stepsToNextLine, todayScene, visitOpen, feedbackBetween, STEP_IDS, sceneForChapter,
+  CHARACTERS, SIDE_QUEST_JOULES, STORY, applyStoryProgress, beatAt, clearStoryPopup, createInitialState, dayJoules, endDay, eveningRecap, fillTool, linesReadInScene, linesUnlocked, markStepDone,
+  addToToday, markVisitSeen, migrateStory, rollover, setSideQuest, stepsDoneToday, storyLength, storyRanOut, todayScene, undoStep, visitOpen, feedbackBetween, STEP_IDS, completeTool,
 } from '.';
 
 const D = '2026-12-03';
+const allLines = () => STORY.reduce((n, sc) => n + sc.lines.length, 0);
 
 describe('morning visit and daily story', () => {
-  it('sample scenes are marked, have a known character, lines and an evening line', () => {
+  it('sample scenes are marked, have a known character, a title, and enough lines that a 7-step day does not finish a scene', () => {
     expect(STORY.length).toBeGreaterThanOrEqual(3);
+    expect(storyLength()).toBe(allLines());
     for (const sc of STORY) {
       expect(sc.sample).toBe(true);
       expect(CHARACTERS[sc.character]).toBeTruthy();
-      expect(sc.lines.length).toBe(STORY_MILESTONES.length + 1);
-      expect(sc.eveningLine.length).toBeGreaterThan(0);
+      expect(sc.title.length).toBeGreaterThan(0);
+      expect(sc.lines.length).toBeGreaterThanOrEqual(10);
       expect(sc.spellLine).toContain('{tool}');
     }
     expect(Object.values(CHARACTERS).every((c) => c.sample)).toBe(true);
+    expect(STORY[0].lines.length).toBeGreaterThan(7);
   });
+
   it('the visit shows once the day start time has passed (08:00 if not set)', () => {
     expect(visitOpen({ hour: 7, minute: 59 }, null)).toBe(false);
     expect(visitOpen({ hour: 8, minute: 0 }, null)).toBe(true);
     expect(visitOpen({ hour: 9, minute: 15 }, '09:30')).toBe(false);
     expect(visitOpen({ hour: 9, minute: 30 }, '09:30')).toBe(true);
   });
-  it('doing the 7 Ms unlocks the scene line by line', () => {
+
+  it('each finished step of the 7 Ms unlocks the next story line, as a popup', () => {
     let s = createInitialState(D);
-    expect(linesUnlocked(s)).toBe(1);
-    expect(stepsToNextLine(s)).toBe(2);
+    expect(s.story.line).toBe(0);
+    expect(linesUnlocked(s)).toBe(0);
+    expect(s.day.storyPopup).toBeNull();
     STEP_IDS.forEach((id, i) => {
       s = markStepDone(s, id);
-      const n = i + 1;
-      expect(linesUnlocked(s)).toBe(1 + STORY_MILESTONES.filter((m) => n >= m).length);
+      expect(s.story.line).toBe(i + 1);
+      expect(s.day.storyPopup).toBe(i);
+      expect(beatAt(i)?.text).toBe(STORY[0].lines[i]);
+      s = clearStoryPopup(s);
     });
-    expect(linesUnlocked(s)).toBe(4);
-    expect(stepsToNextLine(s)).toBeNull();
-  });
-  it('the story moves on by days played, not calendar days', () => {
-    let s = createInitialState(D);
+    expect(s.story.line).toBe(7);
+    expect(linesReadInScene(s, STORY[0].id)).toHaveLength(7);
     expect(todayScene(s).id).toBe(STORY[0].id);
-    // A whole week skipped with nothing done: still scene 1.
+  });
+
+  it('a short day leaves the story where it stopped; the next day starts at the next line', () => {
+    let s = createInitialState(D);
+    s = markStepDone(s, 'elixir');
+    s = markStepDone(s, 'movement');
+    s = markStepDone(s, 'starjar');
+    expect(s.story.line).toBe(3);
+    s = rollover(s, '2026-12-04');
+    expect(s.story.line).toBe(3);
+    expect(s.day.storyAtStart).toBe(3);
+    expect(stepsDoneToday(s)).toBe(0);
+    expect(s.day.storyPopup).toBeNull();
+    s = markStepDone(s, 'elixir');
+    expect(s.story.line).toBe(4);
+    expect(s.day.storyPopup).toBe(3);
+    expect(beatAt(3)?.text).toBe(STORY[0].lines[3]);
+  });
+
+  it('skipped calendar days do not skip story lines', () => {
+    let s = createInitialState(D);
     s = rollover(s, '2026-12-10');
-    expect(s.story.chapter).toBe(0);
-    // Play one day, then come back after a gap: exactly one scene further.
+    expect(s.story.line).toBe(0);
     s = markStepDone(s, 'elixir');
     s = rollover(s, '2026-12-20');
-    expect(s.story.chapter).toBe(1);
+    expect(s.story.line).toBe(1);
+    expect(todayScene(s).id).toBe(STORY[0].id);
+  });
+
+  it('when a scene runs out, the next step flows into the next scene and the popup names the new character', () => {
+    let s = createInitialState(D);
+    const firstLen = STORY[0].lines.length;
+    s = { ...s, story: { line: firstLen, seen: firstLen, endSeen: false }, day: { ...s.day, storyAtStart: firstLen } };
+    s = markStepDone(s, 'elixir');
+    expect(s.story.line).toBe(firstLen + 1);
+    const beat = beatAt(s.day.storyPopup as number);
+    expect(s.day.storyPopup).toBe(firstLen);
+    expect(beat?.firstOfScene).toBe(true);
+    expect(beat?.scene.id).toBe(STORY[1].id);
+    expect(beat?.scene.character).toBe(STORY[1].character);
+    expect(beat?.scene.title).toBe(STORY[1].title);
     expect(todayScene(s).id).toBe(STORY[1].id);
+    expect(linesReadInScene(s, STORY[1].id)).toHaveLength(1);
+    expect(linesReadInScene(s, STORY[0].id)).toHaveLength(firstLen);
   });
-  it('past the last sample scene it stays on the last one (nothing breaks)', () => {
-    expect(sceneForChapter(999).id).toBe(STORY[STORY.length - 1].id);
-    expect(sceneForChapter(-3).id).toBe(STORY[0].id);
-  });
-  it("tonight's envelope carries today's scene for the evening story line", () => {
+
+  it('undo takes back the line that step unlocked, and redo does not show the popup again', () => {
     let s = markStepDone(createInitialState(D), 'elixir');
-    s = endDay(s);
-    expect(s.envelopes[0].sceneId).toBe(STORY[0].id);
+    expect(s.day.storyPopup).toBe(0);
+    s = clearStoryPopup(s);
+    s = markStepDone(s, 'movement');
+    expect(s.story.line).toBe(2);
+    expect(s.day.storyPopup).toBe(1);
+    s = undoStep(s, 'elixir');
+    expect(s.story.line).toBe(1);
+    expect(s.day.storyPopup).toBeNull();
+    s = markStepDone(s, 'elixir');
+    expect(s.story.line).toBe(2);
+    expect(s.day.storyPopup).toBeNull();
+    expect(s.story.seen).toBeGreaterThanOrEqual(2);
   });
+
+  it('finishing a Toolbox tool does not unlock a story line', () => {
+    let s = createInitialState(D);
+    s = { ...s, day: { ...s.day, stardust: 100 } };
+    const toolId = s.day.spellToolIds[0] === 'tool1' ? 'tool2' : 'tool1';
+    // Tools have to be on today's list and paid in stardust; they are not one of the 7 M's.
+    s = completeTool(addToToday(s, toolId, true), toolId);
+    expect(s.day.toolsDone).toContain(toolId);
+    expect(s.story.line).toBe(0);
+    expect(s.day.storyPopup).toBeNull();
+  });
+
+  it('after the last line, the next finished step shows a once-only "more story is coming" popup', () => {
+    let s = createInitialState(D);
+    const total = storyLength();
+    s = { ...s, story: { line: total, seen: total, endSeen: false }, day: { ...s.day, storyAtStart: total } };
+    expect(storyRanOut(s)).toBe(true);
+    s = markStepDone(s, 'elixir');
+    expect(s.story.line).toBe(total);
+    expect(s.day.storyPopup).toBe('end');
+    expect(s.story.endSeen).toBe(true);
+    s = clearStoryPopup(s);
+    s = markStepDone(s, 'movement');
+    expect(s.day.storyPopup).toBeNull();
+    s = undoStep(s, 'elixir');
+    s = markStepDone(s, 'elixir');
+    expect(s.day.storyPopup).toBeNull();
+  });
+
+  it('migrateStory converts an old chapter (and today\'s old visible lines) into a line index', () => {
+    const len0 = STORY[0].lines.length;
+    const len1 = STORY[1].lines.length;
+    expect(migrateStory(undefined).line).toBe(0); // saves from before the story start at the first line
+    expect(migrateStory({ chapter: 0 }).line).toBe(1); // old model always showed the first morning line
+    expect(migrateStory({ chapter: 1 }).line).toBe(len0 + 1);
+    expect(migrateStory({ chapter: 2 }).line).toBe(len0 + len1 + 1);
+    // Mid-day: 2 steps used to unlock a second line (milestone at 2).
+    const mid = migrateStory({ chapter: 0 }, { steps: { elixir: { status: 'done' }, movement: { status: 'done' } } });
+    expect(mid.line).toBe(2);
+    expect(mid.seen).toBe(2);
+    // New-format saves keep their line index.
+    expect(migrateStory({ line: 9, seen: 9, endSeen: false }).line).toBe(9);
+    // Past the last scene: every line is already read.
+    const done = migrateStory({ chapter: 99 });
+    expect(done.line).toBe(storyLength());
+    expect(done.endSeen).toBe(true);
+  });
+
+  it("tonight's letter recaps today's lines and teases a continuation without skipping ahead", () => {
+    let s = markStepDone(createInitialState(D), 'elixir');
+    s = markStepDone(s, 'movement');
+    s = endDay(s);
+    const env = s.envelopes[0];
+    expect(env.storyFrom).toBe(0);
+    expect(env.storyTo).toBe(2);
+    expect(env.sceneId).toBe(STORY[0].id);
+    const recap = eveningRecap(env.storyFrom!, env.storyTo!);
+    expect(recap.beats.map((b) => b.text)).toEqual(STORY[0].lines.slice(0, 2));
+    expect(recap.more).toBe(true);
+    expect(recap.ended).toBe(false);
+    // The next unread line is not part of the letter.
+    expect(recap.beats.some((b) => b.text === STORY[0].lines[2])).toBe(false);
+  });
+
   it('the side quest is optional and pays a small bonus when done', () => {
     let s = markStepDone(createInitialState(D), 'elixir');
     const base = dayJoules(s).base;
@@ -67,13 +179,20 @@ describe('morning visit and daily story', () => {
     expect(feedbackBetween(s, done)).toContain('step');
     expect(setSideQuest(endDay(done), 'none').day.visit.sideQuest).toBe('done');
   });
+
   it('marks the visit seen once', () => {
     const s = markVisitSeen(createInitialState(D));
     expect(s.day.visit.seen).toBe(true);
     expect(markVisitSeen(s)).toBe(s);
   });
+
   it('fills the tool name into the spell line', () => {
     expect(fillTool('Try {tool} today.', 'Get sunlight')).toBe('Try ‘Get sunlight’ today.');
     expect(fillTool('Try {tool}.', '')).toBe('Try one tool from your Toolbox.');
+  });
+
+  it('applyStoryProgress is a no-op when the step count did not change', () => {
+    const s = createInitialState(D);
+    expect(applyStoryProgress(s)).toBe(s);
   });
 });

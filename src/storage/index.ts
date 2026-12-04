@@ -1,6 +1,6 @@
 // Small storage interface. v1 = localStorage. To move to Supabase later, write another
 // class that implements StorageAdapter and pass it to <GameProvider storage={...}>.
-import { STARTING_PIECES, createInitialState, defaultSettings, planMirrorDay, planSpellDay, problemById, type GameState } from '../core';
+import { STARTING_PIECES, createInitialState, defaultSettings, migrateStory, planMirrorDay, planSpellDay, problemById, type GameState } from '../core';
 
 export interface StorageAdapter {
   load(): Promise<GameState | null>;
@@ -33,6 +33,15 @@ export class LocalStorageAdapter implements StorageAdapter {
       const base = createInitialState(data.day.dayKey);
       // Saves from the first test build had a single spellToolId and no added-today list.
       const oldDay = data.day as GameState['day'] & { spellToolId?: string | null };
+      const story = migrateStory(data.story, oldDay);
+      const popped = oldDay.storyPopup;
+      const storyPopup: GameState['day']['storyPopup'] = popped === 'end' || (typeof popped === 'number' && Number.isFinite(popped)) ? popped : null;
+      const doneToday = oldDay.steps ? Object.values(oldDay.steps).filter((st) => st.status === 'done').length : 0;
+      // storyAtStart only exists on line-index saves; chapter-era days would have 0 from newer code cloning, so recompute after migrate.
+      const hadLineIndex = data.story && typeof (data.story as { line?: unknown }).line === 'number';
+      const storyAtStart = hadLineIndex && typeof oldDay.storyAtStart === 'number' && Number.isFinite(oldDay.storyAtStart)
+        ? Math.max(0, oldDay.storyAtStart)
+        : Math.max(0, story.line - doneToday);
       const day = {
         ...base.day,
         ...oldDay,
@@ -42,8 +51,11 @@ export class LocalStorageAdapter implements StorageAdapter {
         outfit: oldDay.outfit && typeof oldDay.outfit.pieces === 'object' ? { pieces: { ...oldDay.outfit.pieces } } : base.day.outfit,
         visit: oldDay.visit && typeof oldDay.visit === 'object' ? { ...base.day.visit, ...oldDay.visit } : base.day.visit,
         mirror: oldDay.mirror && Array.isArray(oldDay.mirror.actionIds) ? { stage: oldDay.mirror.stage || 1, actionIds: oldDay.mirror.actionIds, counted: oldDay.mirror.counted === true } : base.day.mirror,
+        storyAtStart,
+        storyPopup,
       };
       delete (day as { spellToolId?: unknown }).spellToolId;
+
       // Round 3: the pasted music link is gone (replaced by the track list).
       const settings = { ...defaultSettings, ...data.settings } as GameState['settings'] & { musicUrl?: unknown };
       delete settings.musicUrl;
@@ -62,8 +74,8 @@ export class LocalStorageAdapter implements StorageAdapter {
         persona: migratePersona({ ...base.persona, ...data.persona, look: { ...base.persona.look, ...data.persona?.look }, abilities: Array.isArray(data.persona?.abilities) ? data.persona.abilities : [] }),
         lifetime: { ...base.lifetime, ...data.lifetime },
         mirror: { completedDays: Math.max(0, Number(data.mirror?.completedDays) || 0) },
-        // Older saves had no story: they start at the first scene (days played before this update don't count).
-        story: { chapter: Math.max(0, Number(data.story?.chapter) || 0) },
+        // Older saves had a scene chapter; convert it to a line index (previous scenes fully read, plus today's old visible lines).
+        story,
         // Older saves had no wardrobe: start pieces are always owned, chest finds and saved looks are kept.
         wardrobe: {
           owned: [...new Set([...STARTING_PIECES, ...(Array.isArray(data.wardrobe?.owned) ? data.wardrobe.owned : [])])],

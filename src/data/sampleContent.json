@@ -1,5 +1,5 @@
 {
-  "_readme": "SAMPLE content for Katja to replace with her own writing. Keep each id the same, change the words. Every item has \"sample\": true, which shows a Sample label in the app; set it to false once the text is yours. Letters = small rewards (one per evening envelope). Chests = big rewards (one per level-up, keyed by reward type) and each chest also adds the next wardrobe piece. Story = morning character visits, one scene per day played (not calendar days). Line 1 shows in the morning, the next lines unlock as the 7 steps get done (see STORY_MILESTONES in src/core/story.ts), and eveningLine arrives in that night's letter. {tool} in spellLine is filled with today's Spell of the Day tool.",
+  "_readme": "SAMPLE content for Katja to replace with her own writing. Keep each id the same, change the words. Every item has \"sample\": true, which shows a Sample label in the app; set it to false once the text is yours. Letters = small rewards (one per evening envelope). Chests = big rewards (one per level-up, keyed by reward type) and each chest also adds the next wardrobe piece. Story = a continuous stream of lines across scenes. Each finished step of the 7 M's unlocks the next line (progress is a saved line index, so a short day continues where it left off). When a scene runs out, the next line starts the next scene. The evening letter recaps the lines unlocked that day and does not skip ahead. {tool} in spellLine is filled with today's Spell of the Day tool.",
   "letters": [
     {
       "id": "l1",
@@ -103,7 +103,7 @@
       "id": "w-top-tee",
       "slot": "top",
       "name": "Plain white tee",
-      "emoji": "👕",
+      "emoji": "\ud83d\udc55",
       "color": "#f4f1ea",
       "start": true,
       "sample": true
@@ -112,7 +112,7 @@
       "id": "w-top-sweater",
       "slot": "top",
       "name": "Cosy oversized sweater",
-      "emoji": "🧶",
+      "emoji": "\ud83e\uddf6",
       "color": "#c98bb9",
       "start": true,
       "sample": true
@@ -121,7 +121,7 @@
       "id": "w-bottom-jeans",
       "slot": "bottom",
       "name": "Blue jeans",
-      "emoji": "👖",
+      "emoji": "\ud83d\udc56",
       "color": "#4f6fa8",
       "start": true,
       "sample": true
@@ -130,7 +130,7 @@
       "id": "w-bottom-skirt",
       "slot": "bottom",
       "name": "Swishy skirt",
-      "emoji": "🩰",
+      "emoji": "\ud83e\ude70",
       "color": "#e7a7b8",
       "start": true,
       "sample": true
@@ -139,7 +139,7 @@
       "id": "w-shoes-sneakers",
       "slot": "shoes",
       "name": "Everyday sneakers",
-      "emoji": "👟",
+      "emoji": "\ud83d\udc5f",
       "color": "#d9d9d9",
       "start": true,
       "sample": true
@@ -148,7 +148,7 @@
       "id": "w-shoes-boots",
       "slot": "shoes",
       "name": "Comfy boots",
-      "emoji": "🥾",
+      "emoji": "\ud83e\udd7e",
       "color": "#7a5236",
       "start": true,
       "sample": true
@@ -157,7 +157,7 @@
       "id": "w-extra-scrunchie",
       "slot": "extra",
       "name": "Scrunchie",
-      "emoji": "🎀",
+      "emoji": "\ud83c\udf80",
       "color": "#e35d8f",
       "start": true,
       "sample": true
@@ -166,7 +166,7 @@
       "id": "w-extra-walkman",
       "slot": "extra",
       "name": "Walkman",
-      "emoji": "📼",
+      "emoji": "\ud83d\udcfc",
       "color": "#333a45",
       "start": true,
       "sample": true,
@@ -179,7 +179,7 @@
       "id": "w-top-windbreaker",
       "slot": "top",
       "name": "Neon windbreaker",
-      "emoji": "🧥",
+      "emoji": "\ud83e\udde5",
       "color": "#39d0c3",
       "sample": true,
       "bonus": {
@@ -191,7 +191,7 @@
       "id": "w-shoes-jelly",
       "slot": "shoes",
       "name": "Glitter jelly shoes",
-      "emoji": "✨",
+      "emoji": "\u2728",
       "color": "#b48cf2",
       "sample": true,
       "bonus": {
@@ -203,7 +203,7 @@
       "id": "w-extra-hoops",
       "slot": "extra",
       "name": "Big hoop earrings",
-      "emoji": "⭕",
+      "emoji": "\u2b55",
       "color": "#f2c14e",
       "sample": true
     },
@@ -211,7 +211,7 @@
       "id": "w-bottom-leggings",
       "slot": "bottom",
       "name": "Rink leggings",
-      "emoji": "🌈",
+      "emoji": "\ud83c\udf08",
       "color": "#8e5bd8",
       "sample": true,
       "bonus": {
@@ -223,7 +223,7 @@
       "id": "w-top-denim",
       "slot": "top",
       "name": "Denim jacket with pins",
-      "emoji": "📌",
+      "emoji": "\ud83d\udccc",
       "color": "#5a7fb5",
       "sample": true
     },
@@ -231,7 +231,7 @@
       "id": "w-extra-moth",
       "slot": "extra",
       "name": "Moth brooch",
-      "emoji": "🦋",
+      "emoji": "\ud83e\udd8b",
       "color": "#a3b18a",
       "sample": true,
       "bonus": {
@@ -243,7 +243,7 @@
       "id": "w-shoes-skates",
       "slot": "shoes",
       "name": "Roller skates",
-      "emoji": "🛼",
+      "emoji": "\ud83d\udefc",
       "color": "#ff7aa2",
       "sample": true
     },
@@ -251,7 +251,7 @@
       "id": "w-bottom-velvet",
       "slot": "bottom",
       "name": "Velvet trousers",
-      "emoji": "🍷",
+      "emoji": "\ud83c\udf77",
       "color": "#7b2d43",
       "sample": true,
       "bonus": {
@@ -299,11 +299,20 @@
         "Dot skids up on her roller skates, out of breath. \"Okay, don't laugh. The jukebox at the rink knows my name.\"",
         "\"It played a song nobody has ever heard. The words were about you.\"",
         "She presses a cassette into your hand. Blank label, warm like it sat in the sun.",
-        "\"Play it tonight. Not before. Promise?\""
+        "\"Play it tonight. Not before. Promise?\"",
+        "You hide the cassette under your pillow. The label is still blank, but the reels have already moved, just a little.",
+        "At lunch Dot slides into the seat across from you. \"Did you hear it yet? Don't tell me if you did. I want to watch your face.\"",
+        "\"Fine, don't play it yet. But I stood by the jukebox after you left. It went quiet. Like it was waiting too.\"",
+        "She draws a tiny door on your notebook, then scribbles it out. \"Mr. Ambrose asked about you today. He never asks about anyone.\"",
+        "The rink smells like popcorn and wet wool. Someone queued a song; the needle skipped three times and landed on silence.",
+        "\"If I'm wrong,\" Dot says, lacing her skate, \"we just wasted a cassette. If I'm right, we should go to the record shop before he closes.\"",
+        "A kid bumps the jukebox. For a second it plays a bar you almost recognize, then it's \"Don't You Want Me\" again, like nothing happened.",
+        "\"Tomorrow,\" she says. \"Elm Street. Bring the tape. And don't you dare be late.\""
       ],
       "spellLine": "Dot says: \"Try {tool} today. If the jukebox is right, you'll need it.\"",
       "sideQuest": "Listen to one song from the 1980s all the way through, doing nothing else.",
-      "eveningLine": "The tape hisses, then a voice you almost know says: \"Tomorrow. The record shop.\""
+      "eveningLine": "The tape hisses, then a voice you almost know says: \"Tomorrow. The record shop.\"",
+      "title": "The jukebox at the rink"
     },
     {
       "id": "s2",
@@ -313,11 +322,20 @@
         "The bell over the record shop door rings before you touch it. Mr. Ambrose doesn't look up. \"You brought the tape.\"",
         "\"Some records only play for the right listener. Yours has been waiting a long time.\"",
         "He slides a sleeve across the counter. No title, just a drawing of a door.",
-        "\"Doors like that open for people who feel the way they want to feel first. Practise.\""
+        "\"Doors like that open for people who feel the way they want to feel first. Practise.\"",
+        "You turn the sleeve over. On the back, in pencil, a street you know and a house you almost remember.",
+        "\"Your grandmother used to come in here,\" Mr. Ambrose says. \"She had a key she wouldn't talk about.\"",
+        "He wipes the counter, slowly. \"People think a record is just a record. Some of them are doors with a groove in the middle.\"",
+        "A customer starts to walk in, then stops, as if the bell told them not to. The door eases itself shut.",
+        "\"Practise what?\" you ask. He taps the drawing of the door. \"Feeling the way you mean to feel. The rest follows.\"",
+        "He wraps the sleeve in brown paper, the old way, with twine. \"Don't leave this on the bus.\"",
+        "In the window, the reflection of the shop is a second late. For a blink, the door in the drawing is open.",
+        "\"Tell Gran I still have the kettle on,\" he says. \"She'll know what that means. And you \u2014 keep the tape close.\""
       ],
       "spellLine": "Mr. Ambrose taps the counter: \"{tool}. Do it like you mean it.\"",
       "sideQuest": "Tidy one small shelf or drawer so it feels like a shop you'd love to walk into.",
-      "eveningLine": "In the sleeve, a note in Gran's handwriting: \"Don't open the cedar closet. Yet.\""
+      "eveningLine": "In the sleeve, a note in Gran's handwriting: \"Don't open the cedar closet. Yet.\"",
+      "title": "The record shop on Elm Street"
     },
     {
       "id": "s3",
@@ -327,11 +345,20 @@
         "Gran is humming in the kitchen, a tune you heard on the tape. She stops when she sees you.",
         "\"So he gave you the sleeve. Of course he did.\"",
         "She puts a brass key on the table, next to the sugar bowl, and doesn't say anything about it.",
-        "\"The closet smells like rain when it's ready. You'll know.\""
+        "\"The closet smells like rain when it's ready. You'll know.\"",
+        "You look at the key. It is heavier than it looks, as if it has been waiting in a pocket for years.",
+        "\"Eat first,\" Gran says, because she always does. The soup tastes like the kitchen you grew up in, only warmer.",
+        "She dries a cup that is already dry. \"The closet isn't a secret to punish you. It's a secret to keep you ready.\"",
+        "A moth ticks against the window, even though it's afternoon. Gran opens the latch and lets it in, then out again.",
+        "\"Dot's a good one,\" she says. \"Take her if you go. You shouldn't walk a new road alone.\"",
+        "The hallway is quiet. You stand in front of the cedar closet and don't touch it. The wood is cool.",
+        "After dark, Gran leaves the kitchen light on. \"For the moths,\" she says, which does not explain the light at all.",
+        "You sleep with the key under the same pillow as the tape. Once, you dream the closet breathes."
       ],
       "spellLine": "Gran, stirring her tea: \"Start with {tool}, love. Small things open big doors.\"",
       "sideQuest": "Make a cup of something warm and drink it slowly, no phone.",
-      "eveningLine": "That night the hallway smells like cedar and rain."
+      "eveningLine": "That night the hallway smells like cedar and rain.",
+      "title": "Gran's kitchen"
     },
     {
       "id": "s4",
@@ -341,11 +368,20 @@
         "Dot is sitting on your bed when you get home, staring at the TV. Channel 13 is all static.",
         "\"Look. It keeps drawing the same shape.\" A door, flickering in the snow.",
         "You touch the glass. It is warm, like a hand pressing back from the other side.",
-        "\"Whatever happens,\" Dot says, \"I'm coming with you.\""
+        "\"Whatever happens,\" Dot says, \"I'm coming with you.\"",
+        "\"We should tell Gran,\" you say. Dot shakes her head. \"She already knows. That's why she gave you the key.\"",
+        "Channel 13 draws the door again, slower this time, as if it wants you to memorize the handle.",
+        "You try another channel. Cartoons, news, a game show. Back to 13: the same door, and now a moth on the frame.",
+        "Dot puts on her jacket. \"If the closet is ready, we go tonight. If it isn't, we wait. I'm not scared. I'm just \u2014 ready.\"",
+        "The key leaves a faint brass mark on your palm, like a small coin you held too long.",
+        "Static fills the room. In it, very faintly, the song from the jukebox, the one nobody has ever heard.",
+        "\"That's us,\" Dot whispers. \"That's the song with your name. It's coming from the wall.\"",
+        "She takes your hand. \"Cedar closet. Rain smell. We promised we wouldn't be late.\""
       ],
       "spellLine": "Dot, not taking her eyes off the screen: \"Do {tool}. I'll keep watch.\"",
       "sideQuest": "Wear one thing today that makes you feel like the main character.",
-      "eveningLine": "The key is warm in your pocket. The closet wall is gone."
+      "eveningLine": "The key is warm in your pocket. The closet wall is gone.",
+      "title": "Channel 13"
     },
     {
       "id": "s5",
@@ -355,11 +391,20 @@
         "The back of the closet opens onto a sky the colour of a cassette label. A moth the size of a kite settles on the doorframe.",
         "\"You took your time,\" it says, not unkindly.",
         "\"Here, the way you feel is the way the road goes. Feel good, and the path appears.\"",
-        "It folds its wings. \"Come back tomorrow. Bring the song.\""
+        "It folds its wings. \"Come back tomorrow. Bring the song.\"",
+        "Behind the moth, a path of pale stones appears only when you look at it sideways.",
+        "\"Don't run,\" it says. \"Running here takes you in circles. Feeling does the walking.\"",
+        "Dot steps through after you, skates over her shoulder. \"Okay. This is new. I like new.\"",
+        "The air smells like rain and vinyl. A jukebox stands under a tree that has cassette ribbon for leaves.",
+        "\"Your song is in there,\" the moth says. \"Not all of it. Songs this long take days to finish.\"",
+        "You press a button. One true verse plays, then the machine goes kind and quiet, as if to say: come back.",
+        "Far off, a record shop bell rings in a place that is not Elm Street, and is.",
+        "\"That's enough for today,\" the moth says. \"The next page is still being written. Keep practising the feeling. We'll be here.\""
       ],
       "spellLine": "The Moth hums: \"{tool} is a kind of map. Follow it today.\"",
       "sideQuest": null,
-      "eveningLine": "Somewhere a jukebox plays your song, and the next page is still being written."
+      "eveningLine": "Somewhere a jukebox plays your song, and the next page is still being written.",
+      "title": "The other side of the closet"
     }
   ]
 }

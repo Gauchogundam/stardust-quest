@@ -49,6 +49,10 @@ export interface DayState {
   visit: { seen: boolean; sideQuest: 'none' | 'accepted' | 'done' };
   /** Today's outfit (Mirror step): slot -> piece id */
   outfit: { pieces: Record<string, string> };
+  /** story.line at the start of this day, so today's steps add from here */
+  storyAtStart: number;
+  /** Pending story popup: a line index, or 'end' when the sample story has run out */
+  storyPopup: number | 'end' | null;
 }
 
 /** The 10 level-up reward types from the spec, in the spec's order. */
@@ -74,8 +78,12 @@ export interface Envelope {
   multiplier: number;
   joules: number;
   opened: boolean;
-  /** story scene of the day this envelope closed; its evening line is in the letter */
+  /** story scene of the day this envelope closed (older letters used its evening line) */
   sceneId?: string;
+  /** line index at the start of the day this envelope closed */
+  storyFrom?: number;
+  /** line index when the day ended (recap is storyFrom..storyTo, and does not skip ahead) */
+  storyTo?: number;
   /** filled in when opened, so the UI can animate the gauge */
   result?: {
     levelBefore: number;
@@ -158,8 +166,8 @@ export interface GameState {
   mirror: { completedDays: number };
   /** Dress-up wardrobe: pieces owned (start pieces + chest finds) and saved looks */
   wardrobe: WardrobeState;
-  /** Daily story: chapter = days played so far (not calendar days) */
-  story: { chapter: number };
+  /** Daily story: line = how many lines are unlocked across every scene; seen = lines already shown in a popup; endSeen = the "more story is coming" note was already shown */
+  story: { line: number; seen: number; endSeen: boolean };
   nextId: number;
 }
 

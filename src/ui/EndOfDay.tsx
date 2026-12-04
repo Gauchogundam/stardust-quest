@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CHEST_REWARDS, STEP_IDS, dayJoules, endDay, joulesForLevel, CHARACTERS, STORY, letterById, openChest, openEnvelope, pieceById, stepsDone, type Chest, type Envelope } from '../core';
+import { CHEST_REWARDS, STEP_IDS, dayJoules, endDay, joulesForLevel, CHARACTERS, STORY, eveningRecap, letterById, openChest, openEnvelope, pieceById, stepsDone, type Chest, type Envelope } from '../core';
 import { Backdrop, Gauge, SampleTag } from './common';
 import { useGame } from './store';
 
@@ -92,7 +92,7 @@ function EnvelopeView({ env, onNext }: { env: Envelope; onNext: () => void }) {
         )}
       </div>
 
-      {env.opened && env.sceneId && <StoryLine sceneId={env.sceneId} />}
+      {env.opened && <StoryLine env={env} />}
       {env.opened && env.result?.letterId && <LetterCard letterId={env.result.letterId} />}
 
       {env.opened && env.result && <LevelProgress result={env.result} />}
@@ -194,9 +194,28 @@ function LetterCard({ letterId }: { letterId: string }) {
   );
 }
 
-/** The next story line arrives with the evening letter. */
-function StoryLine({ sceneId }: { sceneId: string }) {
-  const scene = STORY.find((x) => x.id === sceneId);
+/** Evening letter: a recap of the lines unlocked today, and a teaser that the story continues — without revealing or skipping the next line. */
+function StoryLine({ env }: { env: Envelope }) {
+  if (typeof env.storyFrom === 'number' && typeof env.storyTo === 'number') {
+    const recap = eveningRecap(env.storyFrom, env.storyTo);
+    const last = recap.beats[recap.beats.length - 1];
+    const c = last ? CHARACTERS[last.scene.character] : CHARACTERS[STORY[0]?.character];
+    const sample = recap.beats.some((b) => b.scene.sample) || STORY.some((sc) => sc.sample);
+    return (
+      <div className="card letter story-line">
+        <p className="letter-kind small">📖 Today in the story {sample && <SampleTag />}</p>
+        {recap.empty && <p className="letter-text">No new story line today. The story is waiting where you left it.</p>}
+        {recap.beats.map((b) => (
+          <p key={b.index} className="letter-text">{b.firstOfScene && b.scene.title ? <><strong>{b.scene.title}.</strong> </> : null}{b.text}</p>
+        ))}
+        {recap.more && <p className="letter-text muted">The story picks up here tomorrow.</p>}
+        {recap.ended && !recap.empty && <p className="letter-text muted">More story is coming.</p>}
+        {c && <p className="letter-from small">after today's visit from {c.name}</p>}
+      </div>
+    );
+  }
+  // Older envelopes only stored a scene id and used its evening line (already delivered).
+  const scene = env.sceneId ? STORY.find((x) => x.id === env.sceneId) : undefined;
   if (!scene) return null;
   const c = CHARACTERS[scene.character];
   return (

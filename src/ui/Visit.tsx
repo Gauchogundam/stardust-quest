@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  CHARACTERS, SIDE_QUEST_JOULES, linesUnlocked, markVisitSeen, setSideQuest, stepsToNextLine, storyRanOut, todayScene, visitOpen,
-  fillTool, type StoryCharacter,
+  CHARACTERS, SIDE_QUEST_JOULES, clearStoryPopup, hasMoreStory, linesReadInScene, markVisitSeen, setSideQuest, storyRanOut, todayScene, visitOpen,
+  beatAt, fillTool, type StoryCharacter,
 } from '../core';
 import { loadPrefs, PREFS_EVENT } from '../notify/prefs';
 import { Backdrop, SampleTag } from './common';
@@ -54,13 +54,14 @@ function useClockAndStart() {
   return { open: visitOpen({ hour: now.getHours(), minute: now.getMinutes() }, start), start: start || '08:00' };
 }
 
-/** Top of Today: who is visiting this morning. */
+/** Top of Today: who is visiting, and the lines read so far in this scene. */
 export function VisitCard() {
   const { state: s } = useGame();
   const { push } = useNav();
   const { open, start } = useClockAndStart();
   const scene = todayScene(s);
   const c = CHARACTERS[scene.character];
+  const read = linesReadInScene(s, scene.id);
   if (!c) return null;
   if (!open) {
     return (
@@ -70,13 +71,14 @@ export function VisitCard() {
       </div>
     );
   }
+  const preview = read.length ? read[read.length - 1] : "Finish a step of your 7 M's to hear the next line.";
   return (
-    <button className={`card visit-card ${s.day.visit.seen ? '' : 'new'}`} onClick={() => push({ visit: true })} aria-label={`Morning visit from ${c.name}: read today's scene`}>
+    <button className={`card visit-card ${s.day.visit.seen ? '' : 'new'}`} onClick={() => push({ visit: true })} aria-label={`Today's scene with ${c.name}: read the lines so far`}>
       <Silhouette c={c} size={56} />
       <span className="grow visit-text">
         <span className="visit-who">{s.day.visit.seen ? '' : '✨ '}{c.name} is here {scene.sample && <SampleTag />}</span>
-        <span className="visit-line small">{scene.lines[0]}</span>
-        <span className="visit-more small">Read today's scene ›</span>
+        <span className="visit-line small">{preview}</span>
+        <span className="visit-more small">{read.length ? "Read the scene so far ›" : "Open today's scene ›"}</span>
       </span>
     </button>
   );
@@ -86,8 +88,8 @@ export function VisitSheet({ onClose }: { onClose: () => void }) {
   const { state: s, skin, apply } = useGame();
   const scene = todayScene(s);
   const c = CHARACTERS[scene.character];
-  const shown = linesUnlocked(s);
-  const toNext = stepsToNextLine(s);
+  const read = linesReadInScene(s, scene.id);
+  const more = hasMoreStory(s) && !storyRanOut(s);
   const quest = s.day.visit.sideQuest;
   const tid = s.day.spellToolIds[0];
   useEffect(() => { apply(markVisitSeen); }, [apply]);
@@ -101,15 +103,20 @@ export function VisitSheet({ onClose }: { onClose: () => void }) {
         <div className="sheet-title">
           {c && <Silhouette c={c} size={110} />}
           <h1>{c?.name}</h1>
+          {scene.title && <p className="scene-title">{scene.title}</p>}
           <p className="muted small">{c?.about} {scene.sample && <SampleTag />}</p>
         </div>
         <div className="card scene-card">
-          {scene.lines.slice(0, shown).map((l, i) => <p key={i} className="scene-line">{l}</p>)}
-          {toNext !== null && (
-            <p className="scene-locked small">🔒 Finish {toNext} more {toNext === 1 ? 'step' : 'steps'} of your 7 M's to hear what happens next.</p>
+          {read.map((l, i) => <p key={i} className="scene-line">{l}</p>)}
+          {read.length === 0 && (
+            <p className="scene-locked small">Finish a step of your 7 M's to hear what happens next.</p>
           )}
-          {toNext === null && <p className="small good">You heard the whole scene. The next line comes in tonight's letter.</p>}
-          {toNext === null && storyRanOut(s) && <p className="small muted">This is the last sample scene for now, more story is on the way.</p>}
+          {more && read.length > 0 && (
+            <p className="scene-locked small">🔒 Finish a step of your 7 M's to hear the next line.</p>
+          )}
+          {storyRanOut(s) && (
+            <p className="small muted">More story is coming.</p>
+          )}
         </div>
         <div className="card">
           <h2>📜 For today's Spell</h2>
@@ -153,5 +160,82 @@ export function SpellFlavour() {
     <p className="spell-flavour small">
       {fillTool(scene.spellLine, tid ? skin.tools[tid].name : '')} {scene.sample && <SampleTag />}
     </p>
+  );
+}
+
+/** Wait for the finish chime and sparkles to start, then show the new story line. */
+export const STORY_POPUP_DELAY_MS = 500;
+
+/** Dismissable story line after a finished step. Back also closes it. */
+export function StoryPopup() {
+  const { state: s, apply, skin } = useGame();
+  const { nav, push, goBack } = useNav();
+  const pending = s.day.storyPopup;
+  const [visible, setVisible] = useState(false);
+  const token = useRef(0);
+
+  useEffect(() => {
+    if (pending == null) {
+      token.current += 1;
+      setVisible(false);
+      return;
+    }
+    const mine = ++token.current;
+    setVisible(false);
+    const t = window.setTimeout(() => {
+      if (token.current !== mine) return;
+      setVisible(true);
+      if (nav.popup !== 'story') push({ popup: 'story' });
+    }, STORY_POPUP_DELAY_MS);
+    return () => window.clearTimeout(t);
+    // nav.popup is read at fire time; we only restart when a new line is pending
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending]);
+
+  useEffect(() => {
+    if (pending != null && visible && nav.popup !== 'story') {
+      apply(clearStoryPopup);
+      setVisible(false);
+    }
+  }, [nav.popup, pending, visible, apply]);
+
+  const close = () => {
+    apply(clearStoryPopup);
+    setVisible(false);
+    if (nav.popup === 'story') goBack();
+  };
+
+  if (pending == null || !visible) return null;
+
+  if (pending === 'end') {
+    const scene = todayScene(s);
+    const c = CHARACTERS[scene.character];
+    return (
+      <div className="popup-scrim story-popup-scrim" onClick={close}>
+        <div className="popup card story-popup" role="dialog" aria-label="More story is coming" onClick={(e) => e.stopPropagation()}>
+          {c && <Silhouette c={c} size={88} />}
+          {c && <p className="story-popup-name">{c.name}</p>}
+          <h2>More story is coming</h2>
+          <p className="small">You've reached the end of the sample story. The next page is still being written. {scene.sample && <SampleTag />}</p>
+          <button className="btn primary" onClick={close}>{skin.labels.popupClose}</button>
+        </div>
+      </div>
+    );
+  }
+
+  const beat = beatAt(pending);
+  if (!beat) return null;
+  const c = CHARACTERS[beat.scene.character];
+  const title = beat.firstOfScene ? beat.scene.title : undefined;
+  return (
+    <div className="popup-scrim story-popup-scrim" onClick={close}>
+      <div className="popup card story-popup" role="dialog" aria-label={title ? `${title}: ${c?.name ?? 'Story'}` : (c?.name ?? 'Story')} onClick={(e) => e.stopPropagation()}>
+        {c && <Silhouette c={c} size={88} />}
+        {c && <p className="story-popup-name">{c.name} {beat.scene.sample && <SampleTag />}</p>}
+        {title && <h2 className="story-popup-scene">{title}</h2>}
+        <p className="story-popup-line">{beat.text}</p>
+        <button className="btn primary" onClick={close}>{skin.labels.popupClose}</button>
+      </div>
+    </div>
   );
 }

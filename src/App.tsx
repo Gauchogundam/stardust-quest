@@ -8,7 +8,7 @@ import { Toolbox } from './ui/Toolbox';
 import { Today } from './ui/Today';
 import { Onboarding } from './ui/Onboarding';
 import { SpellSwap } from './ui/SpellSwap';
-import { VisitSheet } from './ui/Visit';
+import { StoryPopup, VisitSheet } from './ui/Visit';
 import { PersonaFlow } from './ui/PersonaFlow';
 import { Backdrop } from './ui/common';
 import { useGame } from './ui/store';
@@ -66,6 +66,7 @@ export default function App() {
       {nav.persona !== null && <PersonaFlow />}
       <Onboarding />
       <Sparkles />
+      <StoryPopup />
     </div>
   );
 }

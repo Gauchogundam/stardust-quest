@@ -108,7 +108,7 @@ describe('LocalStorageAdapter', () => {
     expect(loaded?.wardrobe.looks).toEqual([]);
     expect(loaded?.chests[0].rewardType).toBe('portal');
   });
-  it('migrates a save from before the story: chapter 0, no visit yet, old envelopes without a scene still load', async () => {
+  it('migrates a save from before the story: line 0, no visit yet, old envelopes without a scene still load', async () => {
     const s = createInitialState('2026-12-01');
     const old = JSON.parse(JSON.stringify(s));
     delete old.story;
@@ -116,10 +116,27 @@ describe('LocalStorageAdapter', () => {
     old.envelopes = [{ id: 'env1', dayKey: '2026-11-30', base: 5, multiplier: 1, joules: 5, opened: false }];
     mem.set('k', JSON.stringify(old));
     const loaded = await new LocalStorageAdapter('k').load();
-    expect(loaded?.story.chapter).toBe(0);
+    expect(loaded?.story).toEqual({ line: 0, seen: 0, endSeen: false });
     expect(loaded?.day.visit).toEqual({ seen: false, sideQuest: 'none' });
     expect(loaded?.envelopes[0].sceneId).toBeUndefined();
   });
+  it('migrates an older chapter-based story save into a line index', async () => {
+    const { STORY } = await import('../core');
+    const s = createInitialState('2026-12-01');
+    const old = JSON.parse(JSON.stringify(s));
+    old.story = { chapter: 1 };
+    old.day.steps.elixir.status = 'done';
+    old.day.steps.movement.status = 'done';
+    mem.set('k', JSON.stringify(old));
+    const loaded = await new LocalStorageAdapter('k').load();
+    // Previous scene fully read, plus today's old visible lines of the current scene (1 morning + 1 at 2 steps).
+    const line = STORY[0].lines.length + 2;
+    expect(loaded?.story.line).toBe(line);
+    expect(loaded?.story.seen).toBe(line);
+    expect(loaded?.day.storyAtStart).toBe(line - 2);
+    expect(loaded?.day.storyPopup).toBeNull();
+  });
+
   it('migrates a save from before the dress-up: no outfit today, looks only off, owned pieces kept', async () => {
     const s = createInitialState('2026-12-01');
     const old = JSON.parse(JSON.stringify(s));
