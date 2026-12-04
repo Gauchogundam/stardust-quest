@@ -83,6 +83,9 @@ export interface Labels {
   themeAuto: string;
   themeDay: string;
   themeNight: string;
+  themeNowDay: string;
+  themeNowNight: string;
+  themeAutoWindow: (start: string | null, end: string | null) => string;
   begin: string;
   stepDone: string;
   earned: (base: number, mult: number, total: number) => string;

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CHEST_REWARDS, joulesForLevel, pieceById, unopenedChests, updateSettings, type ThemeOverride } from '../core';
+import { PREFS_EVENT, loadPrefs } from '../notify/prefs';
 import { skins } from '../skins';
 import { Gauge, SampleTag, Segmented } from './common';
 import { useGame } from './store';
@@ -9,7 +10,7 @@ import { PersonaCard } from './PersonaFlow';
 import { useNav } from './nav';
 
 export function Me({ openEnd }: { openEnd: () => void }) {
-  const { state: s, skin, apply, resetData, forceNewDay } = useGame();
+  const { state: s, skin, apply, resetData, forceNewDay, mode } = useGame();
   const L = skin.labels;
   const { push } = useNav();
   const [confirmReset, setConfirmReset] = useState(false);
@@ -35,6 +36,8 @@ export function Me({ openEnd }: { openEnd: () => void }) {
       </section>
 
       <MyDay />
+
+      <ThemeCard mode={mode} />
 
       <PersonaCard edit={() => push({ persona: 0 })} />
 
@@ -79,19 +82,6 @@ export function Me({ openEnd }: { openEnd: () => void }) {
           <input type="checkbox" checked={s.settings.fastTimers} onChange={(e) => apply((x) => updateSettings(x, { fastTimers: e.target.checked }))} />
           <span><strong>{L.settingFast}</strong><em>{L.settingFastHelp}</em></span>
         </label>
-        <div className="setting-block">
-          <strong>{L.settingTheme}</strong>
-          <em>{L.settingThemeHelp}</em>
-          <Segmented<ThemeOverride>
-            value={s.settings.themeOverride}
-            onChange={(v) => apply((x) => updateSettings(x, { themeOverride: v }))}
-            options={[
-              { id: 'auto', label: L.themeAuto },
-              { id: 'day', label: L.themeDay },
-              { id: 'night', label: L.themeNight },
-            ]}
-          />
-        </div>
         {/* HOOK: combined Momentum + Movement mode. The flag lives in settings; the flow is not built yet. */}
         <label className="setting disabled">
           <input type="checkbox" disabled checked={s.settings.combineMomentumMovement} readOnly />
@@ -119,5 +109,34 @@ export function Me({ openEnd }: { openEnd: () => void }) {
         <p className="muted small version-note">{L.appName} · v0.1 test</p>
       </section>
     </div>
+  );
+}
+
+function ThemeCard({ mode }: { mode: 'day' | 'night' }) {
+  const { state: s, skin, apply } = useGame();
+  const L = skin.labels;
+  const [prefs, setPrefsState] = useState(loadPrefs);
+  useEffect(() => {
+    const read = () => setPrefsState(loadPrefs());
+    window.addEventListener(PREFS_EVENT, read);
+    return () => window.removeEventListener(PREFS_EVENT, read);
+  }, []);
+  const choice = s.settings.themeOverride;
+  return (
+    <section className="card" data-me="theme">
+      <h2>{L.settingTheme}</h2>
+      <p className="muted small">{L.settingThemeHelp}</p>
+      <Segmented<ThemeOverride>
+        value={choice}
+        onChange={(v) => apply((x) => updateSettings(x, { themeOverride: v }))}
+        options={[
+          { id: 'auto', label: L.themeAuto },
+          { id: 'day', label: L.themeDay },
+          { id: 'night', label: L.themeNight },
+        ]}
+      />
+      <p className="small" data-theme-now={mode}>{mode === 'night' ? L.themeNowNight : L.themeNowDay}</p>
+      {choice === 'auto' && <p className="muted small">{L.themeAutoWindow(prefs.dayStart, prefs.dayEnd)}</p>}
+    </section>
   );
 }

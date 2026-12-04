@@ -42,6 +42,16 @@ describe('LocalStorageAdapter', () => {
     expect(loaded?.settings.themeOverride).toBe('auto');
     expect((loaded?.day as unknown as Record<string, unknown>).spellToolId).toBeUndefined();
   });
+  it('an invalid or missing theme choice becomes Auto', async () => {
+    const s = createInitialState('2026-12-01');
+    const old = JSON.parse(JSON.stringify(s));
+    old.settings.themeOverride = 'Day';
+    mem.set('k', JSON.stringify(old));
+    expect((await new LocalStorageAdapter('k').load())?.settings.themeOverride).toBe('auto');
+    delete old.settings.themeOverride;
+    mem.set('k', JSON.stringify(old));
+    expect((await new LocalStorageAdapter('k').load())?.settings.themeOverride).toBe('auto');
+  });
   it('migrates a round-2 save: pasted music link dropped, track pick empty, progress kept', async () => {
     const s = createInitialState('2026-12-01');
     const old = JSON.parse(JSON.stringify({ ...s, level: 3, totalJoules: 77 }));

@@ -9,7 +9,14 @@ export interface ThemeWindow {
 
 export type ThemeClock = number | { hour: number; minute?: number };
 
-const TIME = /^([01]\d|2[0-3]):([0-5]\d)/;
+export const THEME_OVERRIDES = ['auto', 'day', 'night'] as const;
+
+/** Older or partial saves without a valid choice fall back to Auto. */
+export function coerceThemeOverride(v: unknown): ThemeOverride {
+  return v === 'day' || v === 'night' || v === 'auto' ? v : 'auto';
+}
+
+const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 export function minutesSinceMidnight(t: string | null | undefined): number | null {
   const m = typeof t === 'string' ? t.match(TIME) : null;
@@ -31,7 +38,8 @@ export function inDayWindow(minutes: number, start: number, end: number): boolea
  * Auto uses the user's day start→end when both are set, otherwise 6:00–18:00.
  */
 export function resolveThemeMode(at: ThemeClock, override: ThemeOverride = 'auto', window: ThemeWindow = {}): ThemeMode {
-  if (override !== 'auto') return override;
+  const choice = coerceThemeOverride(override);
+  if (choice !== 'auto') return choice;
   const start = minutesSinceMidnight(window.dayStart);
   const end = minutesSinceMidnight(window.dayEnd);
   const from = start !== null && end !== null ? start : DAY_STARTS_HOUR * 60;

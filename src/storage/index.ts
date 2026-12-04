@@ -1,6 +1,6 @@
 // Small storage interface. v1 = localStorage. To move to Supabase later, write another
 // class that implements StorageAdapter and pass it to <GameProvider storage={...}>.
-import { STARTING_PIECES, createInitialState, defaultSettings, migrateStory, planMirrorDay, planSpellDay, problemById, type GameState } from '../core';
+import { STARTING_PIECES, coerceThemeOverride, createInitialState, defaultSettings, migrateStory, planMirrorDay, planSpellDay, problemById, type GameState } from '../core';
 
 export interface StorageAdapter {
   load(): Promise<GameState | null>;
@@ -58,6 +58,7 @@ export class LocalStorageAdapter implements StorageAdapter {
 
       // Round 3: the pasted music link is gone (replaced by the track list).
       const settings = { ...defaultSettings, ...data.settings } as GameState['settings'] & { musicUrl?: unknown };
+      settings.themeOverride = coerceThemeOverride(settings.themeOverride);
       delete settings.musicUrl;
       return planSpellDay(planMirrorDay({
         ...base,

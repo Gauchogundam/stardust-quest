@@ -70,32 +70,43 @@ export function GameProvider({ storage, children }: { storage: StorageAdapter; c
 
   const skin = getSkin(state?.settings.skinId ?? 'magic');
 
-  // Local time, re-checked every minute (and when the app comes back), drives Auto day/night.
+  // Local time, re-checked every minute and when the app comes back (visibility, focus, pageshow).
   const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const tick = () => setNow(new Date());
-    const id = setInterval(tick, 60_000);
-    document.addEventListener('visibilitychange', tick);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener('visibilitychange', tick);
-    };
-  }, []);
-  // Auto follows "My day" when set. Prefs live outside game state, so listen for edits.
   const [dayWindow, setDayWindow] = useState(() => {
     const p = loadPrefs();
     return { dayStart: p.dayStart, dayEnd: p.dayEnd };
   });
   useEffect(() => {
-    const read = () => {
+    const tick = () => setNow(new Date());
+    const readPrefs = () => {
       const p = loadPrefs();
       setDayWindow({ dayStart: p.dayStart, dayEnd: p.dayEnd });
     };
-    window.addEventListener(PREFS_EVENT, read);
-    window.addEventListener('storage', read);
+    const wake = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      tick();
+      readPrefs();
+    };
+    // Snap to the next clock minute so Auto flips close to day end, then tick every minute.
+    let interval = 0;
+    const toNextMinute = 60_000 - (Date.now() % 60_000) + 50;
+    const timeout = window.setTimeout(() => {
+      wake();
+      interval = window.setInterval(wake, 60_000);
+    }, toNextMinute);
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('focus', wake);
+    window.addEventListener('pageshow', wake);
+    window.addEventListener(PREFS_EVENT, readPrefs);
+    window.addEventListener('storage', readPrefs);
     return () => {
-      window.removeEventListener(PREFS_EVENT, read);
-      window.removeEventListener('storage', read);
+      window.clearTimeout(timeout);
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('focus', wake);
+      window.removeEventListener('pageshow', wake);
+      window.removeEventListener(PREFS_EVENT, readPrefs);
+      window.removeEventListener('storage', readPrefs);
     };
   }, []);
   const mode = resolveThemeMode(
