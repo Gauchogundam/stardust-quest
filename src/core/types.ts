@@ -45,6 +45,8 @@ export interface DayState {
   completedAt: Record<string, string>;
   /** Mirror checklist for today: which stage, which actions, and whether today already counted as a finished day */
   mirror: { stage: number; actionIds: string[]; counted: boolean };
+  /** Morning character visit: seen today, and the optional side quest */
+  visit: { seen: boolean; sideQuest: 'none' | 'accepted' | 'done' };
 }
 
 /** The 10 level-up reward types from the spec, in the spec's order. */
@@ -70,6 +72,8 @@ export interface Envelope {
   multiplier: number;
   joules: number;
   opened: boolean;
+  /** story scene of the day this envelope closed; its evening line is in the letter */
+  sceneId?: string;
   /** filled in when opened, so the UI can animate the gauge */
   result?: {
     levelBefore: number;
@@ -152,6 +156,8 @@ export interface GameState {
   mirror: { completedDays: number };
   /** Dress-up wardrobe: pieces owned (start pieces + chest finds) and saved looks */
   wardrobe: WardrobeState;
+  /** Daily story: chapter = days played so far (not calendar days) */
+  story: { chapter: number };
   nextId: number;
 }
 

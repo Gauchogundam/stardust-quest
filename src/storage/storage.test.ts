@@ -108,4 +108,16 @@ describe('LocalStorageAdapter', () => {
     expect(loaded?.wardrobe.looks).toEqual([]);
     expect(loaded?.chests[0].rewardType).toBe('portal');
   });
+  it('migrates a save from before the story: chapter 0, no visit yet, old envelopes without a scene still load', async () => {
+    const s = createInitialState('2026-12-01');
+    const old = JSON.parse(JSON.stringify(s));
+    delete old.story;
+    delete old.day.visit;
+    old.envelopes = [{ id: 'env1', dayKey: '2026-11-30', base: 5, multiplier: 1, joules: 5, opened: false }];
+    mem.set('k', JSON.stringify(old));
+    const loaded = await new LocalStorageAdapter('k').load();
+    expect(loaded?.story.chapter).toBe(0);
+    expect(loaded?.day.visit).toEqual({ seen: false, sideQuest: 'none' });
+    expect(loaded?.envelopes[0].sceneId).toBeUndefined();
+  });
 });

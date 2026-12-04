@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CHEST_REWARDS, STEP_IDS, dayJoules, endDay, joulesForLevel, letterById, openChest, openEnvelope, pieceById, stepsDone, type Chest, type Envelope } from '../core';
+import { CHEST_REWARDS, STEP_IDS, dayJoules, endDay, joulesForLevel, CHARACTERS, STORY, letterById, openChest, openEnvelope, pieceById, stepsDone, type Chest, type Envelope } from '../core';
 import { Backdrop, Gauge, SampleTag } from './common';
 import { useGame } from './store';
 
@@ -92,6 +92,7 @@ function EnvelopeView({ env, onNext }: { env: Envelope; onNext: () => void }) {
         )}
       </div>
 
+      {env.opened && env.sceneId && <StoryLine sceneId={env.sceneId} />}
       {env.opened && env.result?.letterId && <LetterCard letterId={env.result.letterId} />}
 
       {env.opened && env.result && <LevelProgress result={env.result} />}
@@ -189,6 +190,20 @@ function LetterCard({ letterId }: { letterId: string }) {
       <h2>{l.title}</h2>
       <p className="letter-text">{l.text}</p>
       {l.from && <p className="letter-from small">from {l.from}</p>}
+    </div>
+  );
+}
+
+/** The next story line arrives with the evening letter. */
+function StoryLine({ sceneId }: { sceneId: string }) {
+  const scene = STORY.find((x) => x.id === sceneId);
+  if (!scene) return null;
+  const c = CHARACTERS[scene.character];
+  return (
+    <div className="card letter story-line">
+      <p className="letter-kind small">📖 Tonight's story line {scene.sample && <SampleTag />}</p>
+      <p className="letter-text">{scene.eveningLine}</p>
+      {c && <p className="letter-from small">after today's visit from {c.name}</p>}
     </div>
   );
 }

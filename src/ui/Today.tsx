@@ -2,6 +2,7 @@ import { STEP_IDS, dayTools, unopenedChests, unopenedEnvelopes, type StepId } fr
 import { SideMeters } from './SideMeters';
 import { useGame } from './store';
 import { Bell, ReminderBanner } from './notify';
+import { VisitCard } from './Visit';
 
 export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) => void; openEnd: () => void; openTool: (id: string) => void }) {
   const { state: s, skin } = useGame();
@@ -36,6 +37,8 @@ export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) 
         <header className="top today-top">
           <h1>{L.todayTitle}</h1>
         </header>
+
+        <VisitCard />
 
         <ol className="path">
           {STEP_IDS.map((id, i) => {

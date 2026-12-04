@@ -154,7 +154,73 @@ async function item2(label, when) {
   await ctx.close();
 }
 
-const items = { 1: item1, 2: item2 };
+async function markDone(page, name) {
+  await page.locator('.step-main', { hasText: name }).click();
+  await settle(page);
+  await page.getByRole('button', { name: /Mark as done/ }).first().click();
+  await page.clock.runFor(15000);
+  await page.goBack();
+  await settle(page);
+}
+
+async function item3(label, when) {
+  const { ctx, page, shot } = await open(label, when);
+  const card = page.locator('.visit-card');
+  check((await card.count()) === 1 && (await card.locator('.sample-tag').count()) === 1, `${label}: morning visit card on Today, labelled Sample`);
+  check((await card.locator('svg.silhouette').count()) === 1, `${label}: placeholder silhouette (SVG shapes)`);
+  await shot('01-today-visit');
+  await card.click();
+  await settle(page);
+  check((await page.locator('.scene-line').count()) === 1, `${label}: one scene line before any steps`);
+  check((await page.getByText(/Finish 2 more steps/).count()) === 1, `${label}: next line locked behind 2 steps`);
+  await shot('02-scene-start');
+  await page.goBack();
+  await settle(page);
+  check((await page.locator('.visit-sheet').count()) === 0 && (await page.locator('.path').count()) === 1, `${label}: Back from the scene returns to Today`);
+  await markDone(page, 'Elixir');
+  await markDone(page, 'Movement');
+  await card.click();
+  await settle(page);
+  check((await page.locator('.scene-line').count()) === 2, `${label}: two steps done = second line`);
+  await page.getByRole('button', { name: 'Accept' }).click();
+  await settle(page);
+  await page.getByRole('button', { name: /I did it/ }).click();
+  await page.clock.runFor(2000);
+  await settle(page);
+  check((await page.getByText(/Side quest done/).count()) === 1, `${label}: optional side quest accepted and done`);
+  await page.locator('.side-quest').scrollIntoViewIfNeeded();
+  await settle(page);
+  await shot('03-scene-after-steps-side-quest');
+  await page.goBack();
+  await settle(page);
+  await page.locator('.step-main', { hasText: 'Spell of the Day' }).click();
+  await settle(page);
+  const flav = page.locator('.spell-flavour');
+  check((await flav.count()) === 1 && !(await flav.innerText()).includes('{tool}'), `${label}: Spell of the Day flavoured by the visitor: ${(await flav.innerText()).replace(/\s+/g, ' ')}`);
+  await flav.scrollIntoViewIfNeeded();
+  await shot('04-spell-flavour');
+  await page.goBack();
+  await settle(page);
+  await page.getByRole('button', { name: /End my day/ }).click();
+  await settle(page);
+  await page.locator('.eod .btn.primary').first().click();
+  await settle(page);
+  await page.getByRole('button', { name: /Tap the envelope/ }).first().click();
+  await page.clock.runFor(3000);
+  await settle(page, 500);
+  const sl = page.locator('.story-line');
+  check((await sl.count()) === 1, `${label}: evening letter has the next story line: ${(await sl.innerText()).replace(/\s+/g, ' ')}`);
+  await sl.scrollIntoViewIfNeeded();
+  await settle(page);
+  await shot('05-evening-story-line');
+  await ctx.close();
+  // Before the day start time: a quiet "someone will knock" card instead.
+  const early = await open(label, label === 'day' ? '2026-12-03T07:30:00' : '2026-12-03T07:30:00');
+  check((await early.page.getByText(/Someone will knock at 08:00/).count()) === 1, `${label}: before 08:00 the visit waits`);
+  await early.ctx.close();
+}
+
+const items = { 1: item1, 2: item2, 3: item3 };
 
 try {
   const fn = items[ITEM];

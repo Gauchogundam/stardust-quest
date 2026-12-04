@@ -49,7 +49,8 @@ export function feedbackBetween(prev: GameState, next: GameState): FeedbackKind[
   if (prev.day.dayKey === next.day.dayKey) {
     const stepNew = STEP_IDS.some((id) => next.day.steps[id].status === 'done' && prev.day.steps[id].status !== 'done');
     const toolNew = next.day.toolsDone.some((t) => !prev.day.toolsDone.includes(t));
-    if (stepNew || toolNew) out.push('step');
+    const questNew = next.day.visit?.sideQuest === 'done' && prev.day.visit?.sideQuest !== 'done';
+    if (stepNew || toolNew || questNew) out.push('step');
   }
   return out;
 }

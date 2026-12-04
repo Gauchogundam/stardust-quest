@@ -33,6 +33,7 @@ import { emptyPersona, problemById } from './persona';
 import { MIRROR_ACTIONS, actionsForStage, mirrorKey, stageFor, type MirrorAction } from './mirror';
 import { pickSuggestion, spellSwapOptions } from './spell';
 import { STARTING_PIECES, letterForIndex, nextChestPiece } from './content';
+import { SIDE_QUEST_JOULES, dayPlayed, todayScene } from './story';
 
 export type Rng = () => number;
 
@@ -45,7 +46,7 @@ function newStep(): StepState {
 export function newDay(dayKey: string): DayState {
   const steps = {} as Record<StepId, StepState>;
   for (const id of STEP_IDS) steps[id] = newStep();
-  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false, completedAt: {}, mirror: { stage: 1, actionIds: [], counted: false } };
+  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false, completedAt: {}, mirror: { stage: 1, actionIds: [], counted: false }, visit: { seen: false, sideQuest: 'none' } };
 }
 
 export const defaultSettings: Settings = {
@@ -81,6 +82,7 @@ export function createInitialState(todayDate: string): GameState {
     persona: emptyPersona(),
     mirror: { completedDays: 0 },
     wardrobe: { owned: [...STARTING_PIECES], looks: [] },
+    story: { chapter: 0 },
     nextId: 1,
   }));
 }
@@ -100,6 +102,8 @@ export function rollover(s: GameState, todayDate: string, force = false, actions
   // A day with nothing earned just disappears; otherwise it is closed and its joules wait in an envelope.
   const prevSpell = s.day.spellToolIds[0];
   let next = s.day.ended || dayJoules(s).total === 0 ? s : endDay(s);
+  // The story moves on only after a day that was actually played.
+  if (dayPlayed(s)) next = { ...next, story: { chapter: next.story.chapter + 1 } };
   const dayCount = next.dayCount + 1;
   const key = force ? `${todayDate}~${dayCount}` : todayDate;
   next = { ...next, dayCount, day: newDay(key) };
@@ -380,6 +384,7 @@ export function dayJoules(s: GameState): { base: number; multiplier: number; tot
   let base = 0;
   for (const id of STEP_IDS) if (s.day.steps[id].status === 'done') base += stepBaseJoules(s, id);
   base += s.day.toolsDone.length * TOOL_JOULES;
+  if (s.day.visit.sideQuest === 'done') base += SIDE_QUEST_JOULES;
   const multiplier = dayMultiplier(s);
   return { base, multiplier, total: base * multiplier };
 }
@@ -467,7 +472,7 @@ export function endDay(s: GameState): GameState {
   if (s.day.ended) return s;
   const { base, multiplier, total } = dayJoules(s);
   const [n, id] = genId(s, 'env');
-  const envelope: Envelope = { id, dayKey: s.day.dayKey, base, multiplier, joules: total, opened: false };
+  const envelope: Envelope = { id, dayKey: s.day.dayKey, base, multiplier, joules: total, opened: false, sceneId: todayScene(s).id };
   return { ...n, day: { ...n.day, ended: true }, envelopes: [...n.envelopes, envelope] };
 }
 

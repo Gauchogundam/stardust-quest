@@ -39,6 +39,7 @@ export class LocalStorageAdapter implements StorageAdapter {
         spellToolIds: Array.isArray(oldDay.spellToolIds) ? oldDay.spellToolIds : oldDay.spellToolId ? [oldDay.spellToolId] : [],
         addedTools: Array.isArray(oldDay.addedTools) ? oldDay.addedTools : [],
         completedAt: oldDay.completedAt && typeof oldDay.completedAt === 'object' ? oldDay.completedAt : {},
+        visit: oldDay.visit && typeof oldDay.visit === 'object' ? { ...base.day.visit, ...oldDay.visit } : base.day.visit,
         mirror: oldDay.mirror && Array.isArray(oldDay.mirror.actionIds) ? { stage: oldDay.mirror.stage || 1, actionIds: oldDay.mirror.actionIds, counted: oldDay.mirror.counted === true } : base.day.mirror,
       };
       delete (day as { spellToolId?: unknown }).spellToolId;
@@ -60,6 +61,8 @@ export class LocalStorageAdapter implements StorageAdapter {
         persona: migratePersona({ ...base.persona, ...data.persona, look: { ...base.persona.look, ...data.persona?.look }, abilities: Array.isArray(data.persona?.abilities) ? data.persona.abilities : [] }),
         lifetime: { ...base.lifetime, ...data.lifetime },
         mirror: { completedDays: Math.max(0, Number(data.mirror?.completedDays) || 0) },
+        // Older saves had no story: they start at the first scene (days played before this update don't count).
+        story: { chapter: Math.max(0, Number(data.story?.chapter) || 0) },
         // Older saves had no wardrobe: start pieces are always owned, chest finds and saved looks are kept.
         wardrobe: {
           owned: [...new Set([...STARTING_PIECES, ...(Array.isArray(data.wardrobe?.owned) ? data.wardrobe.owned : [])])],

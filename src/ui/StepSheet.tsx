@@ -10,6 +10,7 @@ import { useGame } from './store';
 import { useToast } from './toast';
 import { useNav } from './nav';
 import { PersonaCard } from './PersonaFlow';
+import { SpellFlavour } from './Visit';
 
 export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: () => void; onPickTools: () => void }) {
   const { state: s, skin, apply } = useGame();
@@ -336,6 +337,7 @@ function SpellBody({ onPickTools: _onPickTools }: { onPickTools: () => void }) {
   return (
     <div className="card">
       <h2>{L.spellChosenTitle}</h2>
+      <SpellFlavour />
       {!copy && <p className="muted small">{L.spellNone}</p>}
       {copy && tid && (
         <button className="tool-main spell-pick" onClick={() => push({ toolId: tid })} aria-label={copy.name}>
