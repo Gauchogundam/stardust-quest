@@ -407,26 +407,19 @@ describe('day / night theme', () => {
     expect(resolveThemeMode(12, 'night')).toBe('night');
     expect(resolveThemeMode(12, 'auto')).toBe('day');
   });
-  it('Auto uses the user day start/end when both are set, otherwise 6:00-18:00', () => {
-    const day = { dayStart: '08:00', dayEnd: '22:00' };
-    expect(resolveThemeMode(7, 'auto', day)).toBe('night');
-    expect(resolveThemeMode({ hour: 8, minute: 0 }, 'auto', day)).toBe('day');
-    expect(resolveThemeMode({ hour: 21, minute: 59 }, 'auto', day)).toBe('day');
-    expect(resolveThemeMode({ hour: 22, minute: 0 }, 'auto', day)).toBe('night');
-    expect(resolveThemeMode(12, 'auto', { dayStart: '08:00' })).toBe('day'); // incomplete -> fallback
-    expect(resolveThemeMode(19, 'auto', { dayStart: '08:00' })).toBe('night');
-    expect(resolveThemeMode({ hour: 8, minute: 29 }, 'auto', { dayStart: '08:30', dayEnd: '20:15' })).toBe('night');
-    expect(resolveThemeMode({ hour: 8, minute: 30 }, 'auto', { dayStart: '08:30', dayEnd: '20:15' })).toBe('day');
-    expect(resolveThemeMode({ hour: 20, minute: 14 }, 'auto', { dayStart: '08:30', dayEnd: '20:15' })).toBe('day');
-    expect(resolveThemeMode({ hour: 20, minute: 15 }, 'auto', { dayStart: '08:30', dayEnd: '20:15' })).toBe('night');
+  it('Auto uses sunrise to sunset when provided, otherwise 6:00-18:00', () => {
+    const sun = { sunrise: 8 * 60 + 40, sunset: 16 * 60 + 57 };
+    expect(resolveThemeMode(7, 'auto', sun)).toBe('night');
+    expect(resolveThemeMode({ hour: 8, minute: 40 }, 'auto', sun)).toBe('day');
+    expect(resolveThemeMode({ hour: 16, minute: 56 }, 'auto', sun)).toBe('day');
+    expect(resolveThemeMode({ hour: 16, minute: 57 }, 'auto', sun)).toBe('night');
+    expect(resolveThemeMode(12, 'auto', null)).toBe('day');
+    expect(resolveThemeMode(19, 'auto', null)).toBe('night');
   });
-  it('a day that wraps midnight still works, and a forced look still wins', () => {
-    const nightShift = { dayStart: '22:00', dayEnd: '06:00' };
-    expect(resolveThemeMode(23, 'auto', nightShift)).toBe('day');
-    expect(resolveThemeMode(5, 'auto', nightShift)).toBe('day');
-    expect(resolveThemeMode(6, 'auto', nightShift)).toBe('night');
-    expect(resolveThemeMode(12, 'auto', nightShift)).toBe('night');
-    expect(resolveThemeMode(5, 'night', nightShift)).toBe('night');
+  it('a forced look still wins over the sun window', () => {
+    const sun = { sunrise: 8 * 60, sunset: 17 * 60 };
+    expect(resolveThemeMode(5, 'night', sun)).toBe('night');
+    expect(resolveThemeMode(21, 'day', sun)).toBe('day');
   });
 });
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CHEST_REWARDS, joulesForLevel, pieceById, unopenedChests, updateSettings, type ThemeOverride } from '../core';
-import { PREFS_EVENT, loadPrefs } from '../notify/prefs';
+import { CHEST_REWARDS, formatSunTime, joulesForLevel, pieceById, unopenedChests, updateSettings, type ThemeOverride } from '../core';
+import { requestBrowserLocation } from './geo';
 import { skins } from '../skins';
 import { Gauge, SampleTag, Segmented } from './common';
 import { useGame } from './store';
@@ -10,7 +10,7 @@ import { PersonaCard } from './PersonaFlow';
 import { useNav } from './nav';
 
 export function Me({ openEnd }: { openEnd: () => void }) {
-  const { state: s, skin, apply, resetData, forceNewDay, mode } = useGame();
+  const { state: s, skin, apply, resetData, forceNewDay } = useGame();
   const L = skin.labels;
   const { push } = useNav();
   const [confirmReset, setConfirmReset] = useState(false);
@@ -37,7 +37,7 @@ export function Me({ openEnd }: { openEnd: () => void }) {
 
       <MyDay />
 
-      <ThemeCard mode={mode} />
+      <ThemeCard />
 
       <PersonaCard edit={() => push({ persona: 0 })} />
 
@@ -112,23 +112,23 @@ export function Me({ openEnd }: { openEnd: () => void }) {
   );
 }
 
-function ThemeCard({ mode }: { mode: 'day' | 'night' }) {
-  const { state: s, skin, apply } = useGame();
+function ThemeCard() {
+  const { state: s, skin, apply, mode, sun, geo } = useGame();
   const L = skin.labels;
-  const [prefs, setPrefsState] = useState(loadPrefs);
-  useEffect(() => {
-    const read = () => setPrefsState(loadPrefs());
-    window.addEventListener(PREFS_EVENT, read);
-    return () => window.removeEventListener(PREFS_EVENT, read);
-  }, []);
   const choice = s.settings.themeOverride;
+  useEffect(() => {
+    if (choice === 'auto' && !geo.asked) void requestBrowserLocation();
+  }, [choice, geo.asked]);
   return (
     <section className="card" data-me="theme">
       <h2>{L.settingTheme}</h2>
       <p className="muted small">{L.settingThemeHelp}</p>
       <Segmented<ThemeOverride>
         value={choice}
-        onChange={(v) => apply((x) => updateSettings(x, { themeOverride: v }))}
+        onChange={(v) => {
+          apply((x) => updateSettings(x, { themeOverride: v }));
+          if (v === 'auto' && !geo.asked) void requestBrowserLocation();
+        }}
         options={[
           { id: 'auto', label: L.themeAuto },
           { id: 'day', label: L.themeDay },
@@ -136,7 +136,17 @@ function ThemeCard({ mode }: { mode: 'day' | 'night' }) {
         ]}
       />
       <p className="small" data-theme-now={mode}>{mode === 'night' ? L.themeNowNight : L.themeNowDay}</p>
-      {choice === 'auto' && <p className="muted small">{L.themeAutoWindow(prefs.dayStart, prefs.dayEnd)}</p>}
+      {choice === 'auto' && sun && <p className="muted small">{L.themeAutoSunset(formatSunTime(sun.sunset))}</p>}
+      {choice === 'auto' && !sun && <p className="muted small">{L.themeAutoPolar}</p>}
+      {choice === 'auto' && !geo.asked && (
+        <div className="theme-location">
+          <p className="muted small">{L.themeLocationWhy}</p>
+          <button type="button" className="btn small" onClick={() => void requestBrowserLocation()}>{L.themeLocationShare}</button>
+        </div>
+      )}
+      {choice === 'auto' && geo.asked && geo.source === 'timezone' && (
+        <p className="muted small">{L.themeLocationDenied}</p>
+      )}
     </section>
   );
 }

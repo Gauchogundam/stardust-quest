@@ -85,7 +85,12 @@ export interface Labels {
   themeNight: string;
   themeNowDay: string;
   themeNowNight: string;
-  themeAutoWindow: (start: string | null, end: string | null) => string;
+  themeAutoSunset: (time: string) => string;
+  themeAutoPolar: string;
+  themeLocationWhy: string;
+  themeLocationShare: string;
+  themeLocationApprox: string;
+  themeLocationDenied: string;
   begin: string;
   stepDone: string;
   earned: (base: number, mult: number, total: number) => string;

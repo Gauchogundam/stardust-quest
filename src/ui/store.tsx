@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { createInitialState, resetAll, resolveThemeMode, rollover, type GameState, type ThemeMode } from '../core';
-import { PREFS_EVENT, loadPrefs } from '../notify/prefs';
+import { GEO_EVENT, createInitialState, msUntilNextSunEvent, resetAll, resolveThemeMode, rollover, sunTimesForDate, type Coords, type GameState, type GeoSource, type SunWindow, type ThemeMode } from '../core';
+import { currentLocation } from './geo';
 import type { StorageAdapter } from '../storage';
 import { getSkin, type Skin } from '../skins';
 
@@ -13,6 +13,9 @@ interface Ctx {
   skin: Skin;
   /** current look (day or night), from the clock or the tester override */
   mode: ThemeMode;
+  /** Today's sunrise and sunset, or null when Auto falls back to 6:00–18:00 */
+  sun: SunWindow | null;
+  geo: { coords: Coords; source: GeoSource; asked: boolean };
   resetData: () => void;
   forceNewDay: () => void;
 }
@@ -70,49 +73,55 @@ export function GameProvider({ storage, children }: { storage: StorageAdapter; c
 
   const skin = getSkin(state?.settings.skinId ?? 'magic');
 
-  // Local time, re-checked every minute and when the app comes back (visibility, focus, pageshow).
+  // Local time, re-checked every minute, at the next sunrise/sunset, and when the app comes back.
   const [now, setNow] = useState(() => new Date());
-  const [dayWindow, setDayWindow] = useState(() => {
-    const p = loadPrefs();
-    return { dayStart: p.dayStart, dayEnd: p.dayEnd };
-  });
+  const [loc, setLoc] = useState(() => currentLocation());
   useEffect(() => {
-    const tick = () => setNow(new Date());
-    const readPrefs = () => {
-      const p = loadPrefs();
-      setDayWindow({ dayStart: p.dayStart, dayEnd: p.dayEnd });
+    let interval = 0;
+    let sunTimer = 0;
+    const tick = () => {
+      const at = new Date();
+      setNow(at);
+      setLoc(currentLocation(at));
+    };
+    const armSun = () => {
+      window.clearTimeout(sunTimer);
+      const at = new Date();
+      const place = currentLocation(at);
+      const sun = sunTimesForDate(at, place.coords.lat, place.coords.lon);
+      if (!sun) return;
+      sunTimer = window.setTimeout(() => { tick(); armSun(); }, msUntilNextSunEvent(at, sun));
     };
     const wake = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       tick();
-      readPrefs();
+      armSun();
     };
-    // Snap to the next clock minute so Auto flips close to day end, then tick every minute.
-    let interval = 0;
     const toNextMinute = 60_000 - (Date.now() % 60_000) + 50;
     const timeout = window.setTimeout(() => {
       wake();
       interval = window.setInterval(wake, 60_000);
     }, toNextMinute);
+    armSun();
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('focus', wake);
     window.addEventListener('pageshow', wake);
-    window.addEventListener(PREFS_EVENT, readPrefs);
-    window.addEventListener('storage', readPrefs);
+    window.addEventListener(GEO_EVENT, wake);
     return () => {
       window.clearTimeout(timeout);
+      window.clearTimeout(sunTimer);
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', wake);
       window.removeEventListener('focus', wake);
       window.removeEventListener('pageshow', wake);
-      window.removeEventListener(PREFS_EVENT, readPrefs);
-      window.removeEventListener('storage', readPrefs);
+      window.removeEventListener(GEO_EVENT, wake);
     };
   }, []);
+  const sun = sunTimesForDate(now, loc.coords.lat, loc.coords.lon);
   const mode = resolveThemeMode(
     { hour: now.getHours(), minute: now.getMinutes() },
     state?.settings.themeOverride ?? 'auto',
-    dayWindow,
+    sun,
   );
 
   // Apply the skin's variables for the current look to the page.
@@ -130,8 +139,8 @@ export function GameProvider({ storage, children }: { storage: StorageAdapter; c
   const forceNewDay = useCallback(() => dispatch((s) => rollover(s, todayDate(), true)), []);
 
   const value = useMemo(
-    () => (state ? { state, apply, skin, mode, resetData, forceNewDay } : null),
-    [state, apply, skin, mode, resetData, forceNewDay],
+    () => (state ? { state, apply, skin, mode, sun, geo: loc, resetData, forceNewDay } : null),
+    [state, apply, skin, mode, sun, loc, resetData, forceNewDay],
   );
   if (!ready || !value) return <div className="loading">✨</div>;
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

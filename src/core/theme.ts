@@ -1,11 +1,6 @@
 import { DAY_STARTS_HOUR, NIGHT_STARTS_HOUR } from './rules';
+import type { SunWindow } from './sun';
 import type { ThemeMode, ThemeOverride } from './types';
-
-/** Optional window for Auto: the user's day start/end ('HH:MM'). Both must be set or the 6:00–18:00 fallback is used. */
-export interface ThemeWindow {
-  dayStart?: string | null;
-  dayEnd?: string | null;
-}
 
 export type ThemeClock = number | { hour: number; minute?: number };
 
@@ -35,14 +30,12 @@ export function inDayWindow(minutes: number, start: number, end: number): boolea
 
 /**
  * Day or night look for the phone's local time, unless the user forces one.
- * Auto uses the user's day start→end when both are set, otherwise 6:00–18:00.
+ * Auto is day from sunrise to sunset; if sun times are missing (polar day/night), 6:00–18:00.
  */
-export function resolveThemeMode(at: ThemeClock, override: ThemeOverride = 'auto', window: ThemeWindow = {}): ThemeMode {
+export function resolveThemeMode(at: ThemeClock, override: ThemeOverride = 'auto', sun?: SunWindow | null): ThemeMode {
   const choice = coerceThemeOverride(override);
   if (choice !== 'auto') return choice;
-  const start = minutesSinceMidnight(window.dayStart);
-  const end = minutesSinceMidnight(window.dayEnd);
-  const from = start !== null && end !== null ? start : DAY_STARTS_HOUR * 60;
-  const to = start !== null && end !== null ? end : NIGHT_STARTS_HOUR * 60;
+  const from = sun ? sun.sunrise : DAY_STARTS_HOUR * 60;
+  const to = sun ? sun.sunset : NIGHT_STARTS_HOUR * 60;
   return inDayWindow(clockMinutes(at), from, to) ? 'day' : 'night';
 }
