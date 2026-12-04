@@ -11,6 +11,7 @@ import { useToast } from './toast';
 import { useNav } from './nav';
 import { PersonaCard } from './PersonaFlow';
 import { SpellFlavour } from './Visit';
+import { OutfitPicker } from './Wardrobe';
 
 export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: () => void; onPickTools: () => void }) {
   const { state: s, skin, apply } = useGame();
@@ -314,16 +315,19 @@ function TransformationBody() {
   const actions = s.day.mirror.actionIds.map((id) => MIRROR_ACTIONS.find((a) => a.id === id)).filter((a): a is MirrorAction => !!a);
   const feeling = s.persona.goalFeeling;
   return (
+    <>
+    <OutfitPicker />
     <div className="card mirror-list">
       <h2>Stage {s.day.mirror.stage}</h2>
       <p className="muted small">
-        {feeling ? <>Today's feeling: <strong>{feeling}</strong>. </> : null}Check off everything to unlock the next stage. If something is left over, the same stage comes back tomorrow.
+        {feeling ? <>Today's feeling: <strong>{feeling}</strong>. </> : null}Pick your outfit above, then check off everything here to unlock the next stage. If something is left over, the same stage comes back tomorrow.
       </p>
       {actions.length === 0 && <p className="muted small">No actions yet. Use Mark as done below once you have done your Mirror.</p>}
       {actions.map((a) => (
         <Check key={a.id} checked={st.data[mirrorKey(a.id)] === true} label={fillFeeling(a.text, feeling)} onChange={(v) => !off && apply((x) => setStepData(x, 'transformation', mirrorKey(a.id), v))} />
       ))}
     </div>
+    </>
   );
 }
 

@@ -47,7 +47,7 @@ describe('sample letters and chest contents', () => {
   it('once every piece is found, chests still open (just no piece)', () => {
     const all = WARDROBE.map((p) => p.id);
     expect(nextChestPiece(all)).toBeUndefined();
-    let s: GameState = { ...createInitialState(D), wardrobe: { owned: all, looks: [] } };
+    let s: GameState = { ...createInitialState(D), wardrobe: { owned: all, looks: [], looksOnly: false } };
     s = dayWithLevelUp(s);
     s = openEnvelope(s, s.envelopes[0].id, () => 0);
     s = openChest(s, s.chests[0].id);

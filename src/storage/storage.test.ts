@@ -120,4 +120,15 @@ describe('LocalStorageAdapter', () => {
     expect(loaded?.day.visit).toEqual({ seen: false, sideQuest: 'none' });
     expect(loaded?.envelopes[0].sceneId).toBeUndefined();
   });
+  it('migrates a save from before the dress-up: no outfit today, looks only off, owned pieces kept', async () => {
+    const s = createInitialState('2026-12-01');
+    const old = JSON.parse(JSON.stringify(s));
+    delete old.day.outfit;
+    old.wardrobe = { owned: [...s.wardrobe.owned, 'w-shoes-jelly'], looks: [] };
+    mem.set('k', JSON.stringify(old));
+    const loaded = await new LocalStorageAdapter('k').load();
+    expect(loaded?.day.outfit).toEqual({ pieces: {} });
+    expect(loaded?.wardrobe.looksOnly).toBe(false);
+    expect(loaded?.wardrobe.owned).toContain('w-shoes-jelly');
+  });
 });

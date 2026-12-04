@@ -39,6 +39,7 @@ export class LocalStorageAdapter implements StorageAdapter {
         spellToolIds: Array.isArray(oldDay.spellToolIds) ? oldDay.spellToolIds : oldDay.spellToolId ? [oldDay.spellToolId] : [],
         addedTools: Array.isArray(oldDay.addedTools) ? oldDay.addedTools : [],
         completedAt: oldDay.completedAt && typeof oldDay.completedAt === 'object' ? oldDay.completedAt : {},
+        outfit: oldDay.outfit && typeof oldDay.outfit.pieces === 'object' ? { pieces: { ...oldDay.outfit.pieces } } : base.day.outfit,
         visit: oldDay.visit && typeof oldDay.visit === 'object' ? { ...base.day.visit, ...oldDay.visit } : base.day.visit,
         mirror: oldDay.mirror && Array.isArray(oldDay.mirror.actionIds) ? { stage: oldDay.mirror.stage || 1, actionIds: oldDay.mirror.actionIds, counted: oldDay.mirror.counted === true } : base.day.mirror,
       };
@@ -67,6 +68,7 @@ export class LocalStorageAdapter implements StorageAdapter {
         wardrobe: {
           owned: [...new Set([...STARTING_PIECES, ...(Array.isArray(data.wardrobe?.owned) ? data.wardrobe.owned : [])])],
           looks: Array.isArray(data.wardrobe?.looks) ? data.wardrobe.looks : [],
+          looksOnly: data.wardrobe?.looksOnly === true,
         },
       } as GameState));
     } catch {

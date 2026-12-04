@@ -10,3 +10,4 @@ export * from './spell';
 export * from './feedback';
 export * from './content';
 export * from './story';
+export * from './wardrobe';

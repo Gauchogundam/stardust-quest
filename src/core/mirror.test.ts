@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { wearPiece } from './wardrobe';
 import {
   MIRROR_ACTIONS,
   actionsForStage,
@@ -33,7 +34,7 @@ const LIST: MirrorAction[] = [
 ];
 const day1 = () => planMirrorDay(createInitialState('2026-12-03'), LIST);
 const checkAll = (s: GameState) => {
-  let x = startStep(s, 'transformation');
+  let x = wearPiece(startStep(s, 'transformation'), 'top', 'w-top-tee'); // outfit first, then the checklist
   for (const id of x.day.mirror.actionIds) x = setStepData(x, 'transformation', mirrorKey(id), true);
   return x;
 };

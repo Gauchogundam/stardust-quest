@@ -220,7 +220,70 @@ async function item3(label, when) {
   await early.ctx.close();
 }
 
-const items = { 1: item1, 2: item2, 3: item3 };
+async function item4(label, when) {
+  const { ctx, page, shot } = await open(label, when);
+  // One chest piece found already (the glitter jelly shoes, +3 on Elixir).
+  await patchSave(page, "s.wardrobe.owned.push('w-shoes-jelly');");
+  await page.locator('.step-main', { hasText: 'Transformation' }).click();
+  await settle(page);
+  await page.getByRole('button', { name: 'Begin', exact: true }).click();
+  await settle(page);
+  const picker = page.locator('.wardrobe');
+  const list = page.locator('.mirror-list');
+  check((await picker.count()) === 1 && (await list.count()) === 1, `${label}: outfit picker and the Notion checklist are both on the Mirror step`);
+  const order = await page.evaluate(() => {
+    const a = document.querySelector('.wardrobe'); const b = document.querySelector('.mirror-list');
+    return !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+  });
+  check(order, `${label}: outfit picker comes first, checklist below`);
+  check((await page.getByText('Looks only', { exact: true }).count()) > 0 && (await page.getByText('+3 Elixir').count()) === 1, `${label}: bonus and Looks only tags show on pieces`);
+  await picker.scrollIntoViewIfNeeded();
+  await shot('01-outfit-picker');
+  await page.getByRole('radio', { name: 'Cosy oversized sweater' }).click();
+  await page.getByRole('radio', { name: 'Swishy skirt' }).click();
+  await page.getByRole('radio', { name: 'Glitter jelly shoes' }).click();
+  await page.getByRole('radio', { name: 'Scrunchie' }).click();
+  await settle(page);
+  await page.getByLabel('Look name').fill('Soft and sparkly');
+  await page.getByRole('button', { name: 'Save this look' }).click();
+  await settle(page);
+  check((await page.locator('.look').count()) === 1, `${label}: look saved`);
+  await page.locator('.outfit-preview').scrollIntoViewIfNeeded();
+  await shot('02-outfit-picked');
+  await page.locator('.saved-looks').scrollIntoViewIfNeeded();
+  await settle(page);
+  await shot('03-saved-look-and-checklist');
+  await page.getByLabel(/Looks only/).check();
+  await settle(page);
+  check((await page.getByText('+3 Elixir').count()) === 0, `${label}: Looks only hides the bonus numbers`);
+  await page.locator('.swatches').nth(2).scrollIntoViewIfNeeded();
+  await shot('04-looks-only');
+  // Finish: tick the checklist, then Mark done
+  const boxes = list.locator('input[type=checkbox]');
+  const n = await boxes.count();
+  for (let i = 0; i < n; i++) await boxes.nth(i).check();
+  await settle(page);
+  await page.getByRole('button', { name: 'Finish step' }).click();
+  await settle(page);
+  check((await page.locator('.sheet .success').count()) === 1, `${label}: outfit + ${n} checklist actions = Mirror step finished`);
+  await page.locator('.mirror-list').scrollIntoViewIfNeeded();
+  await shot('05-mirror-finished');
+  // Saved look reusable tomorrow: new day, wear it in one tap
+  await page.clock.runFor(15000);
+  await ctx.close();
+  const next = await open(label, when);
+  await patchSave(next.page, "s.wardrobe.owned.push('w-shoes-jelly'); s.wardrobe.looks = [{ id: 'look1', name: 'Soft and sparkly', pieces: { top: 'w-top-sweater', bottom: 'w-bottom-skirt', shoes: 'w-shoes-jelly', extra: 'w-extra-scrunchie' }, feeling: '' }];");
+  await next.page.locator('.step-main', { hasText: 'Transformation' }).click();
+  await settle(next.page);
+  await next.page.getByRole('button', { name: 'Begin', exact: true }).click();
+  await settle(next.page);
+  await next.page.getByRole('button', { name: 'Wear', exact: true }).click();
+  await settle(next.page);
+  check((await next.page.locator('.preview-part.on').count()) === 4, `${label}: a saved look is worn again in one tap`);
+  await next.ctx.close();
+}
+
+const items = { 1: item1, 2: item2, 3: item3, 4: item4 };
 
 try {
   const fn = items[ITEM];

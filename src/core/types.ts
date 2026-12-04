@@ -47,6 +47,8 @@ export interface DayState {
   mirror: { stage: number; actionIds: string[]; counted: boolean };
   /** Morning character visit: seen today, and the optional side quest */
   visit: { seen: boolean; sideQuest: 'none' | 'accepted' | 'done' };
+  /** Today's outfit (Mirror step): slot -> piece id */
+  outfit: { pieces: Record<string, string> };
 }
 
 /** The 10 level-up reward types from the spec, in the spec's order. */
@@ -173,4 +175,6 @@ export interface SavedLook {
 export interface WardrobeState {
   owned: string[];
   looks: SavedLook[];
+  /** hide bonus numbers in the picker and just choose on style */
+  looksOnly: boolean;
 }

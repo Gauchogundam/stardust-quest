@@ -51,7 +51,7 @@ export const steps: Skin['steps'] = {
     name: 'Transformation Spell',
     icon: '👗',
     summary: 'Dress for what you want to feel and who you want to be.',
-    versions: versions('Your checklist (placeholder: same list for every version)', 'Your checklist (placeholder: same list for every version)', 'Your checklist, more joules', 'Your checklist, even more joules'),
+    versions: versions("Pick today's outfit, then your checklist", "Pick today's outfit, then your checklist", 'Outfit and checklist, more joules', 'Outfit and checklist, even more joules'),
     more: more('Transformation Spell'),
   },
   spell: {

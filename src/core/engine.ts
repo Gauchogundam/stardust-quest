@@ -34,6 +34,7 @@ import { MIRROR_ACTIONS, actionsForStage, mirrorKey, stageFor, type MirrorAction
 import { pickSuggestion, spellSwapOptions } from './spell';
 import { STARTING_PIECES, letterForIndex, nextChestPiece } from './content';
 import { SIDE_QUEST_JOULES, dayPlayed, todayScene } from './story';
+import { outfitBonus, outfitChosen } from './wardrobe';
 
 export type Rng = () => number;
 
@@ -46,7 +47,7 @@ function newStep(): StepState {
 export function newDay(dayKey: string): DayState {
   const steps = {} as Record<StepId, StepState>;
   for (const id of STEP_IDS) steps[id] = newStep();
-  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false, completedAt: {}, mirror: { stage: 1, actionIds: [], counted: false }, visit: { seen: false, sideQuest: 'none' } };
+  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false, completedAt: {}, mirror: { stage: 1, actionIds: [], counted: false }, visit: { seen: false, sideQuest: 'none' }, outfit: { pieces: {} } };
 }
 
 export const defaultSettings: Settings = {
@@ -81,7 +82,7 @@ export function createInitialState(todayDate: string): GameState {
     settings: { ...defaultSettings },
     persona: emptyPersona(),
     mirror: { completedDays: 0 },
-    wardrobe: { owned: [...STARTING_PIECES], looks: [] },
+    wardrobe: { owned: [...STARTING_PIECES], looks: [], looksOnly: false },
     story: { chapter: 0 },
     nextId: 1,
   }));
@@ -164,7 +165,8 @@ export const mirrorChecked = (s: GameState): number => s.day.mirror.actionIds.fi
 
 export const stepCost = (id: StepId) => STEP_RULES[id].cost;
 export const stepTarget = (s: GameState, id: StepId) =>
-  id === 'transformation' ? Math.max(1, s.day.mirror.actionIds.length) : STEP_RULES[id].target[s.day.steps[id].version];
+  // Mirror = pick today's outfit (1) + every checklist action.
+  id === 'transformation' ? 1 + s.day.mirror.actionIds.length : STEP_RULES[id].target[s.day.steps[id].version];
 export const stepBaseJoules = (s: GameState, id: StepId) => STEP_RULES[id].joules[s.day.steps[id].version];
 
 export function canAfford(s: GameState, cost: number): boolean {
@@ -281,7 +283,7 @@ export function stepProgressUnits(s: GameState, id: StepId): number {
     case 'movement':
       return movementDone(s);
     case 'transformation':
-      return mirrorChecked(s);
+      return (outfitChosen(s) ? 1 : 0) + mirrorChecked(s);
     case 'spell':
       return s.day.spellToolIds.length;
     case 'starjar':
@@ -385,6 +387,7 @@ export function dayJoules(s: GameState): { base: number; multiplier: number; tot
   for (const id of STEP_IDS) if (s.day.steps[id].status === 'done') base += stepBaseJoules(s, id);
   base += s.day.toolsDone.length * TOOL_JOULES;
   if (s.day.visit.sideQuest === 'done') base += SIDE_QUEST_JOULES;
+  base += outfitBonus(s);
   const multiplier = dayMultiplier(s);
   return { base, multiplier, total: base * multiplier };
 }

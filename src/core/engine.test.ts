@@ -11,6 +11,7 @@ import { MUSIC_TRACKS, trackById, creditLine } from './music';
 import { canMarkDone, canUndoStep, canUndoTool, markStepDone, stepTarget, undoStep, undoTool } from './engine';
 import { existsSync, statSync } from 'node:fs';
 import { resolveThemeMode } from './theme';
+import { wearPiece } from './wardrobe';
 
 const fresh = () => createInitialState('2026-12-01');
 const seq = (...vals: number[]) => {
@@ -254,7 +255,7 @@ describe('tap steps', () => {
     s = setStepData(s, 'movement', 'm2', true);
     expect(completeStep(s, 'movement').day.steps.movement.status).toBe('done');
   });
-  it('transformation counts checked actions on today\'s list', () => {
+  it('transformation counts today\'s outfit plus checked actions on today\'s list', () => {
     let s = startStep(free(), 'transformation');
     const ids = s.day.mirror.actionIds;
     expect(ids.length).toBeGreaterThan(0);
@@ -262,6 +263,8 @@ describe('tap steps', () => {
     for (const id of ids.slice(0, -1)) s = setStepData(s, 'transformation', mirrorKey(id), true);
     expect(canComplete(s, 'transformation')).toBe(false);
     s = setStepData(s, 'transformation', mirrorKey(ids[ids.length - 1]), true);
+    expect(canComplete(s, 'transformation')).toBe(false); // today's outfit is still missing
+    s = wearPiece(s, 'shoes', 'w-shoes-boots');
     expect(canComplete(s, 'transformation')).toBe(true);
   });
   it('spell comes with one suggested tool, so you can finish once you begin', () => {
