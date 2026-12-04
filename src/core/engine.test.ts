@@ -32,6 +32,9 @@ const listed = (s: ReturnType<typeof fresh>, ...ids: string[]) => {
   return TOOL_IDS.filter((id) => set.has(id));
 };
 
+/** An unlocked tool that is not today's Spell suggestion, so finishing it does not auto-complete the Spell step. */
+const extraTool = (s: ReturnType<typeof fresh>) => TOOL_IDS.find((id) => id !== LOCKED_TOOL && !s.day.spellToolIds.includes(id))!;
+
 
 describe('meditate / stardust', () => {
   it('15 minutes fills the bar completely and finishes the step', () => {
@@ -106,9 +109,12 @@ describe('no stardust costs (round 3)', () => {
   });
   it('extra tools cost nothing either', () => {
     expect(TOOL_COST).toBe(0);
-    const s = completeTool(addToToday(fresh(), 'tool1', true), 'tool1');
-    expect(s.day.toolsDone).toEqual(['tool1']);
+    const a = fresh();
+    const id = extraTool(a);
+    const s = completeTool(addToToday(a, id, true), id);
+    expect(s.day.toolsDone).toEqual([id]);
     expect(s.day.stardust).toBe(0);
+    expect(s.day.steps.spell.status).toBe('idle');
   });
 });
 
@@ -192,16 +198,18 @@ describe('undo a done step or tool', () => {
     expect(ended.day.stardust).toBeGreaterThan(0);
   });
   it('undoes an extra tool and a second complete does not double its joules', () => {
-    let s = completeTool(addToToday(fresh(), 'tool1', true), 'tool1');
+    const a = fresh();
+    const id = extraTool(a);
+    let s = completeTool(addToToday(a, id, true), id);
     expect(dayJoules(s).base).toBe(3);
-    expect(canUndoTool(s, 'tool1')).toBe(true);
-    s = undoTool(s, 'tool1');
+    expect(canUndoTool(s, id)).toBe(true);
+    s = undoTool(s, id);
     expect(s.day.toolsDone).toEqual([]);
     expect(dayJoules(s).base).toBe(0);
-    s = completeTool(s, 'tool1');
-    expect(s.day.toolsDone).toEqual(['tool1']);
+    s = completeTool(s, id);
+    expect(s.day.toolsDone).toEqual([id]);
     expect(dayJoules(s).base).toBe(3);
-    expect(undoTool(endDay(completeTool(addToToday(fresh(), 'tool1', true), 'tool1')), 'tool1').day.toolsDone).toEqual(['tool1']);
+    expect(undoTool(endDay(completeTool(addToToday(fresh(), id, true), id)), id).day.toolsDone).toEqual([id]);
   });
   it('a reminder sync would see the card as not done after undo', () => {
     const s = undoStep(markStepDone(fresh(), 'meditate'), 'meditate');
@@ -213,9 +221,11 @@ describe('undo a done step or tool', () => {
     const m = markStepDone(fresh(), 'meditate', at);
     expect(m.day.completedAt.meditate).toBe(at);
     expect(undoStep(m, 'meditate').day.completedAt.meditate).toBeUndefined();
-    const t1 = completeTool(addToToday(fresh(), 'tool1', true), 'tool1', at);
-    expect(t1.day.completedAt['tool:tool1']).toBe(at);
-    expect(undoTool(t1, 'tool1').day.completedAt['tool:tool1']).toBeUndefined();
+    const a = fresh();
+    const id = extraTool(a);
+    const t1 = completeTool(addToToday(a, id, true), id, at);
+    expect(t1.day.completedAt[`tool:${id}`]).toBe(at);
+    expect(undoTool(t1, id).day.completedAt[`tool:${id}`]).toBeUndefined();
   });
 });
 

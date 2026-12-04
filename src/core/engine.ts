@@ -357,7 +357,8 @@ export function canUndoTool(s: GameState, toolId: string): boolean {
 
 export function undoTool(s: GameState, toolId: string): GameState {
   if (!canUndoTool(s, toolId)) return s;
-  return clearCompleted({ ...s, day: { ...s.day, toolsDone: s.day.toolsDone.filter((x) => x !== toolId) } }, `tool:${toolId}`);
+  const next = clearCompleted({ ...s, day: { ...s.day, toolsDone: s.day.toolsDone.filter((x) => x !== toolId) } }, `tool:${toolId}`);
+  return syncSpellFromTools(next);
 }
 
 /** Add or remove a tool from today's Spell of the Day (up to SPELL_MAX_TOOLS, unlocked tools only). */
@@ -427,7 +428,35 @@ export function completeTool(s: GameState, toolId: string, at?: string): GameSta
   if (!canCompleteTool(s, toolId)) return s;
   const paid = spend(s, TOOL_COST);
   const next = { ...paid, day: { ...paid.day, toolsDone: [...paid.day.toolsDone, toolId] } };
-  return at ? stampCompleted(next, `tool:${toolId}`, at) : next;
+  const stamped = at ? stampCompleted(next, `tool:${toolId}`, at) : next;
+  return syncSpellFromTools(stamped, at);
+}
+
+/** True when today's Spell list is non-empty and every tool on it has been marked done. */
+export function spellToolsAllDone(s: GameState): boolean {
+  const ids = s.day.spellToolIds;
+  return ids.length > 0 && ids.every((id) => s.day.toolsDone.includes(id));
+}
+
+const SPELL_AUTO = 'autoCompleted';
+
+/**
+ * When every tool in today's Spell list is done, finish the Spell step once (same credit
+ * and feedback as marking it done by hand). If that auto-finish is later undone by
+ * undoing a tool, the step and its joules go back too.
+ */
+export function syncSpellFromTools(s: GameState, at?: string): GameState {
+  const st = s.day.steps.spell;
+  if (spellToolsAllDone(s)) {
+    if (st.status === 'done' || locked(s)) return s;
+    const flagged = patchStep(s, 'spell', { data: { ...st.data, [SPELL_AUTO]: true } });
+    return markStepDone(flagged, 'spell', at);
+  }
+  if (st.status === 'done' && st.data[SPELL_AUTO] === true) {
+    const undone = undoStep(s, 'spell');
+    return patchStep(undone, 'spell', { data: { ...undone.day.steps.spell.data, [SPELL_AUTO]: false } });
+  }
+  return s;
 }
 
 export function createSection(s: GameState, name: string): GameState {

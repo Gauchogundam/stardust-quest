@@ -14,6 +14,7 @@ import { Backdrop } from './ui/common';
 import { useGame } from './ui/store';
 import { Sparkles, useFeedback } from './ui/feedback';
 import { useNav, type Tab } from './ui/nav';
+import { useVisualViewportInset } from './ui/viewport';
 
 export default function App() {
   const { state: s, skin } = useGame();
@@ -21,6 +22,7 @@ export default function App() {
   const { nav, push, goBack } = useNav();
   const { tab, step, toolId, eod, pickMode, spellSwap, visit } = nav;
   useFeedback(s);
+  useVisualViewportInset();
 
   const startPick = () => push({ persona: null, spellSwap: false, visit: false, step: null, toolId: null, eod: false, popup: null, pickMode: true, tab: 'toolbox' });
   const donePick = () => push({ persona: null, spellSwap: false, visit: false, pickMode: false, tab: 'today', step: 'spell', toolId: null, eod: false, popup: null });
