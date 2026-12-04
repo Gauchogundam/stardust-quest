@@ -1,5 +1,6 @@
 import { TOOLS, problemById, addToToday, canCompleteTool, canUndoTool, completeTool, dayTools, moveTool, pinTool, starTool, undoTool } from '../core';
-import { Backdrop } from './common';
+import { Backdrop, SampleTag } from './common';
+import { labelIsSample } from '../skins/magic/labels';
 import { useGame } from './store';
 import { useToast } from './toast';
 
@@ -86,7 +87,7 @@ export function ToolDetail({ id, onClose }: { id: string; onClose: () => void })
           </>
         ) : (
           <div className="card">
-            <p className="small">{skin.icons.locked} {L.lockedDetail}</p>
+            <p className="small">{skin.icons.locked} {L.lockedDetail} {labelIsSample('lockedDetail') && <SampleTag />}</p>
           </div>
         )}
       </div>

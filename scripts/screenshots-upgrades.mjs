@@ -283,7 +283,26 @@ async function item4(label, when) {
   await next.ctx.close();
 }
 
-const items = { 1: item1, 2: item2, 3: item3, 4: item4 };
+async function item5(label, when) {
+  const { ctx, page, shot } = await open(label, when);
+  await patchSave(page, 's.level = 2;');
+  await page.locator('.step-main', { hasText: 'Elixir' }).click();
+  await settle(page);
+  const v3 = page.getByRole('radio', { name: /Version 3/ });
+  check((await v3.count()) === 1, `${label}: Version 3 is visible`);
+  check(await v3.isEnabled(), `${label}: Version 3 is unlocked at level 2`);
+  check((await v3.getByText('PLACEHOLDER').count()) === 0, `${label}: Version 3 has no PLACEHOLDER label`);
+  check((await v3.locator('.sample-tag').count()) === 1, `${label}: Version 3 is labelled Sample`);
+  check((await page.getByText('PLACEHOLDER').count()) === 0, `${label}: no PLACEHOLDER on the step page`);
+  const v3box = page.locator('.version', { hasText: 'Version 3' });
+  await v3box.scrollIntoViewIfNeeded();
+  await settle(page);
+  if (label === 'day') await shot('v3-step');
+  // The upgrades script prefixes `${ITEM}-${label}-`, so day shot becomes 5-day-v3-step.png. Good.
+  await ctx.close();
+}
+
+const items = { 1: item1, 2: item2, 3: item3, 4: item4, 5: item5 };
 
 try {
   const fn = items[ITEM];

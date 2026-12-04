@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { PROBLEMS, SPELL_MAX_TOOLS, TOOLS, TOOL_IDS, createSection, deleteSection, pinTool, problemById, renameSection, splitByProblem, starTool, toggleSpellTool, type Section } from '../core';
 import { useGame } from './store';
+import { SampleTag } from './common';
+import { labelIsSample } from '../skins/magic/labels';
 
 type View = 'all' | 'starred' | 'locked' | { section: string };
 
@@ -111,7 +113,7 @@ export function Toolbox({ pickMode, onPickDone, openTool }: { pickMode: boolean;
       )}
 
       {section && <SectionHeader section={section} onDeleted={() => setView('all')} />}
-      {view === 'locked' && <p className="muted small">{L.lockedDetail}</p>}
+      {view === 'locked' && <p className="muted small">{L.lockedDetail} {labelIsSample('lockedDetail') && <SampleTag />}</p>}
       {ids.length === 0 && <p className="muted small">{L.noToolsHere}</p>}
 
       {view !== 'locked' && (

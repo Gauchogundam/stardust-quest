@@ -1,78 +1,22 @@
 import { TOOLS } from '../../core/toolbox';
 import type { Skin } from '../types';
+import sampleCopy from '../../data/sampleCopy.json';
+import type { StepId } from '../../core/types';
 
-const PH = 'PLACEHOLDER';
-
-// Spec wording is kept as written for the descriptions. Everything marked PLACEHOLDER / TBD is a
-// stand-in for Katja's own writing (the 'More' explanations, version texts, how-to texts).
-const more = (step: string) => ({
-  science: `${PH} (${step}): physical science explanation goes here. TBD: Katja writes this, with credible sources.`,
-  energetic: `${PH} (${step}): energetic explanation goes here. TBD: Katja writes this.`,
-});
-
-const versions = (short: string, long: string, v3: string, v4: string) => ({
-  short: `Short version: ${short}`,
-  long: `Long version: ${long}`,
-  v3: `Version 3 (${PH}): ${v3}`,
-  v4: `Version 4 (${PH}): ${v4}`,
-});
-
-export const steps: Skin['steps'] = {
-  meditate: {
-    name: 'Meditate',
-    icon: '🧘',
-    summary: 'Meditate and gather stardust to you.',
-    versions: versions('TBD (placeholder: 5 minutes)', '15 minutes', '20 minutes', '25 minutes'),
-    more: more('Meditate'),
-  },
-  momentum: {
-    name: 'Momentum',
-    icon: '🪄',
-    summary: 'Charge your magic wand with music. Music helps build positive momentum.',
-    versions: versions('TBD (placeholder: charge for 3 minutes)', 'TBD (placeholder: charge for 10 minutes)', 'charge for 15 minutes', 'charge for 20 minutes'),
-    more: more('Momentum'),
-  },
-  elixir: {
-    name: 'Elixir',
-    icon: '🧪',
-    summary: 'Refill your magic and feel your body. Drinking water, eating healthy. Your water bottle is your mana potion.',
-    versions: versions('TBD (placeholder: just the water)', 'TBD (placeholder: water and food)', 'water and food, more joules', 'water and food, even more joules'),
-    more: more('Elixir'),
-  },
-  movement: {
-    name: 'Movement',
-    icon: '🤸',
-    summary: 'A stretching routine (TBD, Katja will come back to it).',
-    versions: versions('TBD (placeholder: 3 moves)', 'TBD (placeholder: 5 moves)', '5 moves, more joules', '5 moves, even more joules'),
-    more: more('Movement'),
-    moves: [`Move 1 (${PH})`, `Move 2 (${PH})`, `Move 3 (${PH})`, `Move 4 (${PH})`, `Move 5 (${PH})`],
-  },
-  transformation: {
-    name: 'Transformation Spell',
-    icon: '👗',
-    summary: 'Dress for what you want to feel and who you want to be.',
-    versions: versions("Pick today's outfit, then your checklist", "Pick today's outfit, then your checklist", 'Outfit and checklist, more joules', 'Outfit and checklist, even more joules'),
-    more: more('Transformation Spell'),
-  },
-  spell: {
-    name: 'Spell of the Day',
-    icon: '📜',
-    summary: 'Pick one tool or spell from the tool list, and it becomes your task for the day.',
-    versions: versions('One suggested tool (you can swap it)', 'One suggested tool (you can swap it)', 'One suggested tool, more joules', 'One suggested tool, even more joules'),
-    more: more('Spell of the Day'),
-  },
-  starjar: {
-    name: 'Star Jar',
-    icon: '🌟',
-    summary:
-      'At the end of the day, focus on what went right so you feel good before bed. Each good moment of the day is a star you catch in a jar before bed.',
-    versions: versions('TBD (placeholder: catch 1 star)', 'TBD (placeholder: catch 3 stars)', 'catch 5 stars', 'catch 7 stars'),
-    more: more('Star Jar'),
-  },
+const NAMES: Record<StepId, { name: string; icon: string }> = {
+  meditate: { name: 'Meditate', icon: '🧘' },
+  momentum: { name: 'Momentum', icon: '🪄' },
+  elixir: { name: 'Elixir', icon: '🧪' },
+  movement: { name: 'Movement', icon: '🤸' },
+  transformation: { name: 'Transformation Spell', icon: '👗' },
+  spell: { name: 'Spell of the Day', icon: '📜' },
+  starjar: { name: 'Star Jar', icon: '🌟' },
 };
 
-// The 10 level-up reward ideas, text from the spec. Only the 'tool' type does anything yet
-// (it unlocks a Toolbox tool); the rest show the spec text plus a placeholder note.
+export const steps: Skin['steps'] = Object.fromEntries(
+  (Object.keys(NAMES) as StepId[]).map((id) => [id, { ...NAMES[id], ...(sampleCopy.steps as Skin['steps'])[id] }]),
+) as Skin['steps'];
+
 export const rewards: Skin['rewards'] = {
   tool: {
     icon: '✉️',
@@ -129,7 +73,7 @@ export const rewards: Skin['rewards'] = {
   },
 };
 
-// Tool names, wording and icons come from Katja's Inner OS Toolbox (core/toolbox.ts). The how-to steps are placeholders.
+// Tool names, wording and icons come from Katja's Inner OS Toolbox (core/toolbox.ts).
 export const tools: Skin['tools'] = Object.fromEntries(
   TOOLS.map((tl) => [
     tl.id,

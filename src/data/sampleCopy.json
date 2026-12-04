@@ -1,0 +1,115 @@
+{
+  "_readme": "SAMPLE wording for Katja to replace. Keep each key the same, change the text. Every item with \"sample\": true shows a Sample badge in the app; set it to false once the wording is yours. Step names and icons stay in the skin code. Version headings (Short, Long, Version 3, Version 4) are in the labels file. This file is only the descriptions under those headings, the More explanations, the Movement routine names, and a few leftover UI lines that used to carry a raw stand-in label.",
+  "steps": {
+    "meditate": {
+      "summary": "Meditate and gather stardust to you.",
+      "summarySample": false,
+      "versions": {
+        "short": { "text": "5 minutes", "sample": true },
+        "long": { "text": "15 minutes", "sample": false },
+        "v3": { "text": "20 minutes", "sample": true },
+        "v4": { "text": "25 minutes", "sample": true }
+      },
+      "more": {
+        "science": { "text": "A few quiet minutes helps your nervous system settle, so the rest of the day feels a little easier.", "sample": true },
+        "energetic": { "text": "Sitting still lets stardust gather around you and fill today's energy bar.", "sample": true }
+      }
+    },
+    "momentum": {
+      "summary": "Charge your magic wand with music. Music helps build positive momentum.",
+      "summarySample": false,
+      "versions": {
+        "short": { "text": "Charge for 3 minutes", "sample": true },
+        "long": { "text": "Charge for 10 minutes", "sample": true },
+        "v3": { "text": "Charge for 15 minutes", "sample": true },
+        "v4": { "text": "Charge for 20 minutes", "sample": true }
+      },
+      "more": {
+        "science": { "text": "Music you love can lift your mood and make it easier to keep going.", "sample": true },
+        "energetic": { "text": "The wand charges while you listen, and a full charge doubles the joules you earn today.", "sample": true }
+      }
+    },
+    "elixir": {
+      "summary": "Refill your magic and feel your body. Drinking water, eating healthy. Your water bottle is your mana potion.",
+      "summarySample": false,
+      "versions": {
+        "short": { "text": "Just the water", "sample": true },
+        "long": { "text": "Water and food", "sample": true },
+        "v3": { "text": "Water and food, more joules", "sample": true },
+        "v4": { "text": "Water and food, even more joules", "sample": true }
+      },
+      "more": {
+        "science": { "text": "Water and a real meal help your body and focus come back online.", "sample": true },
+        "energetic": { "text": "Your water bottle is your mana potion: drink, and your magic refills.", "sample": true }
+      }
+    },
+    "movement": {
+      "summary": "A short stretching routine.",
+      "summarySample": true,
+      "versions": {
+        "short": { "text": "3 moves", "sample": true },
+        "long": { "text": "5 moves", "sample": true },
+        "v3": { "text": "5 moves, more joules", "sample": true },
+        "v4": { "text": "5 moves, even more joules", "sample": true }
+      },
+      "more": {
+        "science": { "text": "Gentle movement wakes up stiff muscles and can shake off a stuck mood.", "sample": true },
+        "energetic": { "text": "Moving your body gets energy flowing again, like stirring a still pool.", "sample": true }
+      },
+      "moves": [
+        { "text": "Neck rolls", "sample": true },
+        { "text": "Shoulder circles", "sample": true },
+        { "text": "Side stretch", "sample": true },
+        { "text": "Forward fold", "sample": true },
+        { "text": "Shake it out", "sample": true }
+      ]
+    },
+    "transformation": {
+      "summary": "Dress for what you want to feel and who you want to be.",
+      "summarySample": false,
+      "versions": {
+        "short": { "text": "Pick today's outfit, then your checklist", "sample": false },
+        "long": { "text": "Pick today's outfit, then your checklist", "sample": false },
+        "v3": { "text": "Outfit and checklist, more joules", "sample": true },
+        "v4": { "text": "Outfit and checklist, even more joules", "sample": true }
+      },
+      "more": {
+        "science": { "text": "What you wear can change how you carry yourself, and that can change how you feel.", "sample": true },
+        "energetic": { "text": "Dressing as the person you are becoming helps that feeling settle in.", "sample": true }
+      }
+    },
+    "spell": {
+      "summary": "Pick one tool or spell from the tool list, and it becomes your task for the day.",
+      "summarySample": false,
+      "versions": {
+        "short": { "text": "One suggested tool (you can swap it)", "sample": false },
+        "long": { "text": "One suggested tool (you can swap it)", "sample": false },
+        "v3": { "text": "One suggested tool, more joules", "sample": true },
+        "v4": { "text": "One suggested tool, even more joules", "sample": true }
+      },
+      "more": {
+        "science": { "text": "One small, clear task is easier to finish than a long list, and finishing it builds confidence.", "sample": true },
+        "energetic": { "text": "Today's tool is the spell you cast: one focused action that moves energy in the direction you want.", "sample": true }
+      }
+    },
+    "starjar": {
+      "summary": "At the end of the day, focus on what went right so you feel good before bed. Each good moment of the day is a star you catch in a jar before bed.",
+      "summarySample": false,
+      "versions": {
+        "short": { "text": "Catch 1 star", "sample": true },
+        "long": { "text": "Catch 3 stars", "sample": true },
+        "v3": { "text": "Catch 5 stars", "sample": true },
+        "v4": { "text": "Catch 7 stars", "sample": true }
+      },
+      "more": {
+        "science": { "text": "Noticing what went right, even a little, helps your brain end the day on a safer, kinder note.", "sample": true },
+        "energetic": { "text": "Each good moment is a star you catch, so you go to sleep lit up instead of empty.", "sample": true }
+      }
+    }
+  },
+  "labels": {
+    "tagline": { "text": "A daily quest to feel good.", "sample": true },
+    "lockedDetail": { "text": "This tool is locked. It unlocks from a Mystery tool reward in a chest.", "sample": true },
+    "wandHint": { "text": "Your wand charges while the timer runs. A fully charged wand gives 2x joules for everything today.", "sample": true }
+  }
+}

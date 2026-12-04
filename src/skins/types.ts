@@ -2,17 +2,24 @@
 import type { ComponentType } from 'react';
 import type { RewardType, StepId, ThemeMode, Version } from '../core/types';
 
+/** A line of wording Katja can replace. sample: true shows a Sample badge in the app. */
+export interface SampleText {
+  text: string;
+  sample: boolean;
+}
+
 export interface StepCopy {
   name: string;
   icon: string;
   /** short description shown right under the title */
   summary: string;
+  summarySample?: boolean;
   /** what each version asks for (short, long, then the ones that unlock with level) */
-  versions: Record<Version, string>;
+  versions: Record<Version, SampleText>;
   /** the expandable 'More' explanation, in two parts */
-  more: { science: string; energetic: string };
+  more: { science: SampleText; energetic: SampleText };
   /** movement only: names of the routine's moves */
-  moves?: string[];
+  moves?: SampleText[];
 }
 
 export interface Labels {
@@ -176,7 +183,6 @@ export interface Labels {
   eodLevelUp: (level: number) => string;
   eodTapChest: string;
   eodRewardUnlocked: string;
-  eodPlaceholderReward: string;
   eodToolUnlocked: (name: string) => string;
   eodNext: string;
   eodDone: string;

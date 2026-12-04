@@ -1,6 +1,6 @@
 // MAGIC / FANTASY skin (the only skin in v1).
 // Everything the player reads or sees for this theme lives in this folder.
-// Text marked PLACEHOLDER / TBD is a stand-in for Katja's own writing; spec wording is kept as written.
+// Sample wording (versions, More, a few labels) lives in src/data/sampleCopy.json and shows a Sample badge.
 import type { Skin } from '../types';
 import { labels } from './labels';
 import { steps, rewards, tools } from './copy';

@@ -4,8 +4,9 @@ import {
   canUndoStep, completeStep, dayMultiplier, isVersionUnlocked, markStepDone, selectVersion, setStepData, startStep, stepBaseJoules, stepTarget,
   starsToday, undoStep, updateSettings, MUSIC_TRACKS, trackById, creditLine, MIRROR_ACTIONS, fillFeeling, mirrorKey, type MirrorAction, type StepId,
 } from '../core';
-import { Backdrop, Meter, StardustMini, mmss, round, useTicker } from './common';
+import { Backdrop, Meter, SampleTag, StardustMini, mmss, round, useTicker } from './common';
 import { TrackPlayer } from './MusicPlayer';
+import { labelIsSample } from '../skins/magic/labels';
 import { useGame } from './store';
 import { useToast } from './toast';
 import { useNav } from './nav';
@@ -45,7 +46,7 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
         <div className="sheet-title">
           <span className="big-icon" aria-hidden>{copy.icon}</span>
           <h1>{copy.name}</h1>
-          <p className="muted">{copy.summary}</p>
+          <p className="muted">{copy.summary} {copy.summarySample && <SampleTag />}</p>
           <button className="btn small more-btn" aria-expanded={more} onClick={() => setMore((m) => !m)}>
             {more ? L.lessButton : L.moreButton} {more ? '▴' : '▾'}
           </button>
@@ -53,9 +54,9 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
         {more && (
           <div className="card more" role="region" aria-label={L.moreButton}>
             <h2>{L.scienceTitle}</h2>
-            <p className="small">{copy.more.science}</p>
+            <p className="small">{copy.more.science.text} {copy.more.science.sample && <SampleTag />}</p>
             <h2>{L.energeticTitle}</h2>
-            <p className="small">{copy.more.energetic}</p>
+            <p className="small">{copy.more.energetic.text} {copy.more.energetic.sample && <SampleTag />}</p>
           </div>
         )}
 
@@ -79,7 +80,7 @@ export function StepSheet({ id, onClose, onPickTools }: { id: StepId; onClose: (
                   <span className="version-mark" aria-hidden>{unlocked ? (selected ? '●' : '○') : skin.icons.locked}</span>
                   <span className="version-text">
                     <strong>{L.versionName(v.id)}</strong>
-                    <span className="small">{copy.versions[v.id]}</span>
+                    <span className="small">{copy.versions[v.id].text} {copy.versions[v.id].sample && <SampleTag />}</span>
                     {!unlocked && <em className="small">{L.versionUnlocksAt(v.unlockLevel)}</em>}
                   </span>
                 </button>
@@ -229,7 +230,7 @@ function MomentumBody() {
       <div className="card center">
         <Wand charge={t.fraction} />
         <Meter value={t.fraction * 100} max={100} color="var(--wand)" label={`${skin.icons.wand} ${L.wandLabel}`} right={`${round(t.fraction * 100)}%`} />
-        <p className="small muted">{L.wandHint}</p>
+        <p className="small muted">{L.wandHint} {labelIsSample('wandHint') && <SampleTag />}</p>
         {t.status === 'started' ? (
           <>
             <p className="big-time">{mmss(t.remaining)}</p>
@@ -271,11 +272,11 @@ export function Credits() {
   );
 }
 
-function Check({ checked, label, onChange }: { checked: boolean; label: string; onChange: (v: boolean) => void }) {
+function Check({ checked, label, sample, onChange }: { checked: boolean; label: string; sample?: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="check">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span>{label}</span>
+      <span>{label} {sample && <SampleTag />}</span>
     </label>
   );
 }
@@ -302,7 +303,7 @@ function MovementBody() {
   return (
     <div className="card">
       {Array.from({ length: Math.min(MOVEMENT_MOVE_COUNT, n) }, (_, i) => (
-        <Check key={i} checked={st.data[`m${i}`] === true} label={moves[i] ?? `Move ${i + 1}`} onChange={(v) => st.status !== 'done' && apply((x) => setStepData(x, 'movement', `m${i}`, v))} />
+        <Check key={i} checked={st.data[`m${i}`] === true} label={moves[i]?.text ?? `Move ${i + 1}`} sample={moves[i]?.sample} onChange={(v) => st.status !== 'done' && apply((x) => setStepData(x, 'movement', `m${i}`, v))} />
       ))}
     </div>
   );

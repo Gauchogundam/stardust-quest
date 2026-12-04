@@ -1,8 +1,9 @@
 import type { Labels } from '../types';
+import sampleCopy from '../../data/sampleCopy.json';
 
 export const labels: Labels = {
   appName: 'Stardust Quest',
-  tagline: 'Test version: placeholder art and words',
+  tagline: sampleCopy.labels.tagline.text,
   tabToday: 'Today',
   tabToolbox: 'Toolbox',
   tabJar: 'Star Jar',
@@ -54,7 +55,7 @@ export const labels: Labels = {
   unpinEveryDay: 'Unpin',
   addToToday: 'Add to today',
   removeFromToday: 'Remove from today',
-  lockedDetail: 'This tool is locked. Placeholder: it unlocks from a Mystery tool reward in a chest.',
+  lockedDetail: sampleCopy.labels.lockedDetail.text,
   sectionLabel: 'Section',
   settingTheme: 'Day / night look',
   settingThemeHelp: 'Auto follows your phone’s clock: day from your start time to your end time (or 6:00 to 18:00 if you have not set them). It updates by itself, no need to reload.',
@@ -114,7 +115,7 @@ export const labels: Labels = {
   meditateHint: 'Sit still while starlight refills your magic meter. Stardust fills as time passes: 15 minutes fills the bar completely.',
   fastTimerNote: 'Tester: fast timers are ON (1 second = 1 minute).',
   musicTitle: 'Your music',
-  wandHint: 'Placeholder rule: your wand charges while the timer runs. How music charges it is TBD. A fully charged wand gives 2x joules for everything today.',
+  wandHint: sampleCopy.labels.wandHint.text,
   chargeStart: 'Start charging',
   chargePause: 'Pause',
   chargeResume: 'Keep charging',
@@ -153,7 +154,6 @@ export const labels: Labels = {
   eodLevelUp: (l) => `Level up! You reached level ${l}`,
   eodTapChest: 'Tap the chest to open it',
   eodRewardUnlocked: 'Reward unlocked',
-  eodPlaceholderReward: 'PLACEHOLDER: the real reward contents are TBD.',
   eodToolUnlocked: (n) => `New tool added to your Toolbox: ${n}`,
   eodNext: 'Next',
   eodDone: 'Done for today',
@@ -177,3 +177,5 @@ export const labels: Labels = {
   settingResetConfirm: 'Tap again to erase everything on this device',
   skinLabel: 'Skin',
 };
+
+export const labelIsSample = (id: keyof typeof sampleCopy.labels) => sampleCopy.labels[id].sample;
