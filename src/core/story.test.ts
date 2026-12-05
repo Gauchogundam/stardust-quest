@@ -76,7 +76,7 @@ describe('morning visit and daily story', () => {
   it('when a scene runs out, the next step flows into the next scene and the popup names the new character', () => {
     let s = createInitialState(D);
     const firstLen = STORY[0].lines.length;
-    s = { ...s, story: { line: firstLen, seen: firstLen, endSeen: false }, day: { ...s.day, storyAtStart: firstLen } };
+    s = { ...s, story: { line: firstLen, seen: firstLen, endSeen: false, dates: [] }, day: { ...s.day, storyAtStart: firstLen } };
     s = markStepDone(s, 'elixir');
     expect(s.story.line).toBe(firstLen + 1);
     const beat = beatAt(s.day.storyPopup as number);
@@ -120,7 +120,7 @@ describe('morning visit and daily story', () => {
   it('after the last line, the next finished step shows a once-only "more story is coming" popup', () => {
     let s = createInitialState(D);
     const total = storyLength();
-    s = { ...s, story: { line: total, seen: total, endSeen: false }, day: { ...s.day, storyAtStart: total } };
+    s = { ...s, story: { line: total, seen: total, endSeen: false, dates: [] }, day: { ...s.day, storyAtStart: total } };
     expect(storyRanOut(s)).toBe(true);
     s = markStepDone(s, 'elixir');
     expect(s.story.line).toBe(total);

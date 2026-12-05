@@ -29,6 +29,15 @@ export interface Labels {
   tabToolbox: string;
   tabJar: string;
   tabMe: string;
+  tabStory: string;
+  storyTitle: string;
+  storyIntro: string;
+  storyEmpty: string;
+  storyEarlier: string;
+  storyLockedInScene: (n: number) => string;
+  storyLockedLater: (n: number) => string;
+  storyLockedTotal: (n: number) => string;
+  storyMoreComing: string;
   todayTitle: string;
   todayProgress: (done: number, total: number) => string;
   stardustName: string;
@@ -213,6 +222,9 @@ export interface Labels {
   settingCombineHelp: string;
   settingNewDay: string;
   settingNewDayHelp: string;
+  settingRewindStory: string;
+  settingRewindStoryHelp: string;
+  settingRewindStoryConfirm: string;
   settingReset: string;
   settingResetConfirm: string;
   skinLabel: string;
@@ -241,6 +253,7 @@ export interface Skin {
     toolbox: string;
     jar: string;
     me: string;
+    story: string;
     stardust: string;
     joule: string;
     wand: string;

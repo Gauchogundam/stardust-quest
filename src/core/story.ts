@@ -129,17 +129,22 @@ export function migrateStory(
   if (data && typeof data.line === 'number' && Number.isFinite(data.line)) {
     const line = Math.max(0, Math.min(total, Math.floor(data.line)));
     const seen = typeof data.seen === 'number' && Number.isFinite(data.seen) ? Math.max(0, Math.floor(data.seen)) : line;
-    return { line, seen: Math.max(seen, line), endSeen: data.endSeen === true };
+    return { line, seen: Math.max(seen, line), endSeen: data.endSeen === true, dates: cleanDates((data as { dates?: unknown }).dates) };
   }
   if (!data || typeof data.chapter !== 'number' || !Number.isFinite(data.chapter)) {
-    return { line: 0, seen: 0, endSeen: false };
+    return { line: 0, seen: 0, endSeen: false, dates: [] };
   }
   const chapter = Math.max(0, Math.floor(data.chapter));
   const before = STORY.slice(0, Math.min(chapter, STORY.length)).reduce((n, sc) => n + sc.lines.length, 0);
   const current = STORY[Math.min(chapter, STORY.length - 1)] ?? STORY[0];
   const inScene = chapter >= STORY.length ? 0 : oldLinesUnlocked(doneInDay(day), current.lines.length);
   const line = Math.max(0, Math.min(total, before + inScene));
-  return { line, seen: line, endSeen: line >= total };
+  return { line, seen: line, endSeen: line >= total, dates: [] };
+}
+
+function cleanDates(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ''));
 }
 
 export function storyAtStartOf(s: GameState): number {
@@ -179,7 +184,15 @@ export function applyStoryProgress(s: GameState, prev: GameState = s): GameState
     endSeen = true;
   }
 
-  const story = { line: expected, seen, endSeen };
+  let dates = s.story.dates ?? [];
+  if (expected > prevLine) {
+    // Remember the day each new line was unlocked (Story tab). A line taken back by undo gets today's date again when redone.
+    dates = [...dates];
+    const today = s.day.dayKey.split('~')[0];
+    for (let i = prevLine; i < expected; i++) dates[i] = today;
+    for (let i = 0; i < dates.length; i++) if (typeof dates[i] !== 'string') dates[i] = '';
+  }
+  const story = { line: expected, seen, endSeen, dates };
   if (story.line === s.story.line && story.seen === s.story.seen && story.endSeen === s.story.endSeen && popup === s.day.storyPopup) {
     return s;
   }
@@ -197,4 +210,63 @@ export function eveningRecap(from: number, to: number): { beats: StoryBeat[]; mo
     ended: hi >= total,
     empty: hi <= lo,
   };
+}
+
+/**
+ * Repair the story on load. Ended days are saved in envelopes (storyFrom..storyTo) and can never be undone,
+ * so the line index is never lower than the furthest envelope. Missing unlock dates are rebuilt from those
+ * envelopes and from today's start point; anything older stays '' (shown as "earlier").
+ */
+export function repairStory(s: GameState): GameState {
+  const total = storyLength();
+  let furthest = 0;
+  for (const e of s.envelopes) if (typeof e.storyTo === 'number' && Number.isFinite(e.storyTo)) furthest = Math.max(furthest, e.storyTo);
+  furthest = Math.min(total, furthest);
+  let { line, seen } = s.story;
+  let day = s.day;
+  if (line < furthest) {
+    const doneToday = stepsDoneToday(s);
+    line = Math.min(total, furthest + doneToday);
+    seen = Math.max(seen, line);
+    day = { ...day, storyAtStart: furthest };
+  }
+  const dates = [...(s.story.dates ?? [])];
+  const fill = (from: number, to: number, date: string) => {
+    for (let i = Math.max(0, from); i < Math.min(line, to); i++) if (!dates[i]) dates[i] = date;
+  };
+  for (const e of s.envelopes) {
+    if (typeof e.storyFrom === 'number' && typeof e.storyTo === 'number') fill(e.storyFrom, e.storyTo, e.dayKey.split('~')[0]);
+  }
+  fill(storyAtStartOf({ ...s, day }), line, day.dayKey.split('~')[0]);
+  for (let i = 0; i < line; i++) if (typeof dates[i] !== 'string') dates[i] = '';
+  const sameDates = dates.length === (s.story.dates ?? []).length && dates.every((d, i) => d === s.story.dates?.[i]);
+  if (line === s.story.line && seen === s.story.seen && day === s.day && sameDates) return s;
+  return { ...s, day, story: { ...s.story, line, seen, dates } };
+}
+
+/** Tester only: put the story back to line 1. Kept apart from "start a new day", which never touches the story. */
+export function rewindStory(s: GameState): GameState {
+  return { ...s, story: { line: 0, seen: 0, endSeen: false, dates: [] }, day: { ...s.day, storyAtStart: 0, storyPopup: null } };
+}
+
+export interface StoryLogLine { index: number; text: string; date: string }
+export interface StoryLogScene { scene: StoryScene; character: StoryCharacter | undefined; lines: StoryLogLine[]; lockedInScene: number }
+
+/** Everything unlocked so far, grouped by scene, plus a count of what is still locked (no text, no scene names). */
+export function storyLog(s: GameState): { scenes: StoryLogScene[]; unlocked: number; locked: number; lockedLater: number; ranOut: boolean } {
+  const beats = storyBeats();
+  const line = Math.max(0, Math.min(beats.length, s.story.line));
+  const scenes: StoryLogScene[] = [];
+  for (const b of beats.slice(0, line)) {
+    let group = scenes[scenes.length - 1];
+    if (!group || group.scene.id !== b.scene.id) {
+      group = { scene: b.scene, character: CHARACTERS[b.scene.character], lines: [], lockedInScene: 0 };
+      scenes.push(group);
+    }
+    group.lines.push({ index: b.index, text: b.text, date: s.story.dates?.[b.index] || '' });
+  }
+  const last = scenes[scenes.length - 1];
+  if (last) last.lockedInScene = last.scene.lines.length - last.lines.length;
+  const locked = beats.length - line;
+  return { scenes, unlocked: line, locked, lockedLater: locked - (last?.lockedInScene ?? 0), ranOut: line >= beats.length };
 }

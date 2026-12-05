@@ -2,6 +2,7 @@ import { wandCharged, type StepId } from './core';
 import { EndOfDay } from './ui/EndOfDay';
 import { Me } from './ui/Me';
 import { StarJar } from './ui/StarJar';
+import { StoryLog } from './ui/StoryLog';
 import { StepSheet } from './ui/StepSheet';
 import { ToolDetail } from './ui/ToolDetail';
 import { Toolbox } from './ui/Toolbox';
@@ -38,6 +39,7 @@ export default function App() {
     { id: 'today', icon: skin.icons.today, label: L.tabToday },
     { id: 'toolbox', icon: skin.icons.toolbox, label: L.tabToolbox },
     { id: 'jar', icon: skin.icons.jar, label: L.tabJar },
+    { id: 'story', icon: skin.icons.story, label: L.tabStory },
     { id: 'me', icon: skin.icons.me, label: L.tabMe },
   ];
 
@@ -47,6 +49,7 @@ export default function App() {
       {tab === 'today' && <Today openStep={openStep} openEnd={() => push({ eod: true, eodNight: false, popup: null })} openTool={(id) => push({ toolId: id, eod: false, eodNight: false, popup: null })} />}
       {tab === 'toolbox' && <Toolbox pickMode={pickMode} onPickDone={donePick} openTool={(id) => push({ toolId: id, eod: false, eodNight: false, popup: null })} />}
       {tab === 'jar' && <StarJar />}
+      {tab === 'story' && <StoryLog />}
       {tab === 'me' && <Me openEnd={() => push({ eod: true, eodNight: false, popup: null })} />}
 
       <nav className="tabbar" aria-label="Main">

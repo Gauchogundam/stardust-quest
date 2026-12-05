@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { StepId } from '../core';
 import { loadPrefs } from '../notify/prefs';
 
-export type Tab = 'today' | 'toolbox' | 'jar' | 'me';
+export type Tab = 'today' | 'toolbox' | 'jar' | 'story' | 'me';
 export type PopupId = 'energy' | 'wand' | 'story';
 
 export interface NavState {

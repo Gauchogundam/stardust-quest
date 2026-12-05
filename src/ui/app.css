@@ -521,3 +521,10 @@ p { margin: 6px 0; }
 }
 
 .theme-location { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 8px; }
+
+/* Story tab */
+.story-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.story-lines li { display: flex; gap: 10px; align-items: baseline; }
+.story-text { line-height: 1.45; }
+.story-date { flex: none; white-space: nowrap; }
+.tabbar button { min-width: 0; }

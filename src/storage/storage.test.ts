@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createInitialState } from '../core';
+import { STEP_IDS, clearStoryPopup, createInitialState, markStepDone, rollover, storyLog } from '../core';
 import { LocalStorageAdapter } from './index';
 
 const mem = new Map<string, string>();
@@ -126,7 +126,7 @@ describe('LocalStorageAdapter', () => {
     old.envelopes = [{ id: 'env1', dayKey: '2026-11-30', base: 5, multiplier: 1, joules: 5, opened: false }];
     mem.set('k', JSON.stringify(old));
     const loaded = await new LocalStorageAdapter('k').load();
-    expect(loaded?.story).toEqual({ line: 0, seen: 0, endSeen: false });
+    expect(loaded?.story).toEqual({ line: 0, seen: 0, endSeen: false, dates: [] });
     expect(loaded?.day.visit).toEqual({ seen: false, sideQuest: 'none' });
     expect(loaded?.envelopes[0].sceneId).toBeUndefined();
   });
@@ -157,5 +157,20 @@ describe('LocalStorageAdapter', () => {
     expect(loaded?.day.outfit).toEqual({ pieces: {} });
     expect(loaded?.wardrobe.looksOnly).toBe(false);
     expect(loaded?.wardrobe.owned).toContain('w-shoes-jelly');
+  });
+
+  it('a save from before unlock dates (after a tester new day) loads with the whole story history', async () => {
+    let s = createInitialState('2026-12-04');
+    for (const id of STEP_IDS) s = clearStoryPopup(markStepDone(s, id));
+    s = rollover(s, '2026-12-04', true);
+    for (const id of STEP_IDS.slice(0, 3)) s = clearStoryPopup(markStepDone(s, id));
+    const raw = JSON.parse(JSON.stringify(s));
+    delete raw.story.dates;
+    mem.set('k', JSON.stringify(raw));
+    const loaded = await new LocalStorageAdapter('k').load();
+    expect(loaded?.story.line).toBe(10);
+    const log = storyLog(loaded!);
+    expect(log.unlocked).toBe(10);
+    expect(log.scenes[0].lines.every((l) => l.date === '2026-12-04')).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { GEO_EVENT, createInitialState, msUntilNextSunEvent, resetAll, resolveThemeMode, rollover, sunTimesForDate, type Coords, type GameState, type GeoSource, type SunWindow, type ThemeMode } from '../core';
+import { GEO_EVENT, createInitialState, rewindStory, msUntilNextSunEvent, resetAll, resolveThemeMode, rollover, sunTimesForDate, type Coords, type GameState, type GeoSource, type SunWindow, type ThemeMode } from '../core';
 import { currentLocation } from './geo';
 import type { StorageAdapter } from '../storage';
 import { getSkin, type Skin } from '../skins';
@@ -18,6 +18,7 @@ interface Ctx {
   geo: { coords: Coords; source: GeoSource; asked: boolean };
   resetData: () => void;
   forceNewDay: () => void;
+  rewindStoryTester: () => void;
 }
 
 const GameContext = createContext<Ctx | null>(null);
@@ -136,11 +137,13 @@ export function GameProvider({ storage, children }: { storage: StorageAdapter; c
   const resetData = useCallback(() => {
     dispatch((s) => resetAll(todayDate(), { skinId: s.settings.skinId }));
   }, []);
+  // Tester "new day": a fresh checklist only. The story line and its unlock dates are never touched here.
   const forceNewDay = useCallback(() => dispatch((s) => rollover(s, todayDate(), true)), []);
+  const rewindStoryTester = useCallback(() => dispatch((s) => rewindStory(s)), []);
 
   const value = useMemo(
-    () => (state ? { state, apply, skin, mode, sun, geo: loc, resetData, forceNewDay } : null),
-    [state, apply, skin, mode, sun, loc, resetData, forceNewDay],
+    () => (state ? { state, apply, skin, mode, sun, geo: loc, resetData, forceNewDay, rewindStoryTester } : null),
+    [state, apply, skin, mode, sun, loc, resetData, forceNewDay, rewindStoryTester],
   );
   if (!ready || !value) return <div className="loading">✨</div>;
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

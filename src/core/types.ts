@@ -167,7 +167,8 @@ export interface GameState {
   /** Dress-up wardrobe: pieces owned (start pieces + chest finds) and saved looks */
   wardrobe: WardrobeState;
   /** Daily story: line = how many lines are unlocked across every scene; seen = lines already shown in a popup; endSeen = the "more story is coming" note was already shown */
-  story: { line: number; seen: number; endSeen: boolean };
+  story: { line: number; seen: number; endSeen: boolean; dates: string[] };
+  // dates[i] = the day (YYYY-MM-DD) line i was unlocked, or '' when an older save did not record it
   nextId: number;
 }
 

@@ -1,6 +1,6 @@
 // Small storage interface. v1 = localStorage. To move to Supabase later, write another
 // class that implements StorageAdapter and pass it to <GameProvider storage={...}>.
-import { STARTING_PIECES, coerceThemeOverride, createInitialState, defaultSettings, migrateStory, planMirrorDay, planSpellDay, problemById, type GameState } from '../core';
+import { STARTING_PIECES, coerceThemeOverride, createInitialState, defaultSettings, migrateStory, planMirrorDay, planSpellDay, problemById, repairStory, type GameState } from '../core';
 
 export interface StorageAdapter {
   load(): Promise<GameState | null>;
@@ -60,7 +60,8 @@ export class LocalStorageAdapter implements StorageAdapter {
       const settings = { ...defaultSettings, ...data.settings } as GameState['settings'] & { musicUrl?: unknown };
       settings.themeOverride = coerceThemeOverride(settings.themeOverride);
       delete settings.musicUrl;
-      return planSpellDay(planMirrorDay({
+      // repairStory: the line index never drops below an ended day's envelope, and unlock dates are rebuilt for the Story tab.
+      return repairStory(planSpellDay(planMirrorDay({
         ...base,
         ...data,
         day,
@@ -83,7 +84,7 @@ export class LocalStorageAdapter implements StorageAdapter {
           looks: Array.isArray(data.wardrobe?.looks) ? data.wardrobe.looks : [],
           looksOnly: data.wardrobe?.looksOnly === true,
         },
-      } as GameState));
+      } as GameState)));
     } catch {
       return null;
     }

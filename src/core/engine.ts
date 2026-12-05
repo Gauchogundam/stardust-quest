@@ -83,7 +83,7 @@ export function createInitialState(todayDate: string): GameState {
     persona: emptyPersona(),
     mirror: { completedDays: 0 },
     wardrobe: { owned: [...STARTING_PIECES], looks: [], looksOnly: false },
-    story: { line: 0, seen: 0, endSeen: false },
+    story: { line: 0, seen: 0, endSeen: false, dates: [] },
     nextId: 1,
   }));
 }

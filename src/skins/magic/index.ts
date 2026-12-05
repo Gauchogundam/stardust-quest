@@ -85,6 +85,7 @@ const skin: Skin = {
     toolbox: '🧰',
     jar: '🫙',
     me: '🧙',
+    story: '📖',
     stardust: '✨',
     joule: '⚡',
     wand: '🪄',

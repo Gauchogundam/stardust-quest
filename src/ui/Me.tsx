@@ -10,7 +10,8 @@ import { PersonaCard } from './PersonaFlow';
 import { useNav } from './nav';
 
 export function Me({ openEnd }: { openEnd: () => void }) {
-  const { state: s, skin, apply, resetData, forceNewDay } = useGame();
+  const { state: s, skin, apply, resetData, forceNewDay, rewindStoryTester } = useGame();
+  const [confirmRewind, setConfirmRewind] = useState(false);
   const L = skin.labels;
   const { push } = useNav();
   const [confirmReset, setConfirmReset] = useState(false);
@@ -102,6 +103,10 @@ export function Me({ openEnd }: { openEnd: () => void }) {
         <div className="setting-actions">
           <button className="btn" onClick={forceNewDay}>{L.settingNewDay}</button>
           <p className="muted small">{L.settingNewDayHelp}</p>
+          <button className={`btn ${confirmRewind ? 'armed' : ''}`} data-tester="rewind-story" onClick={() => (confirmRewind ? (rewindStoryTester(), setConfirmRewind(false)) : setConfirmRewind(true))}>
+            {confirmRewind ? L.settingRewindStoryConfirm : L.settingRewindStory}
+          </button>
+          <p className="muted small">{L.settingRewindStoryHelp}</p>
           <button className={`btn danger ${confirmReset ? 'armed' : ''}`} onClick={() => (confirmReset ? (resetData(), setConfirmReset(false)) : setConfirmReset(true))}>
             {confirmReset ? L.settingResetConfirm : L.settingReset}
           </button>
