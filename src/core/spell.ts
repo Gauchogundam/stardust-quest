@@ -2,7 +2,7 @@
 // Prefers tools that match the chosen problem/goal. UI-free.
 import type { GameState } from './types';
 import { TOOL_IDS } from './rules';
-import { splitByProblem } from './toolbox';
+import { TOOLS, splitByProblem } from './toolbox';
 
 /** How many other tools you can pick from when you swap the suggestion. */
 export const SPELL_SWAP_COUNT = 5;
@@ -22,7 +22,19 @@ export function unlockedByProblem(s: GameState, exclude?: string): { matching: s
 }
 
 /** Pick today's suggested tool. Matching tools first; skips `exclude` (yesterday's pick) when it can. */
+/**
+ * Story leaning: the last story choice's quest tags (problem ids or tool ids). They last until the next choice.
+ * Today's pick sticks once made, so a new lean shows from the next day's suggestion.
+ */
+export function leanedTools(s: GameState, exclude?: string): string[] {
+  const tags = s.story?.lean ?? [];
+  if (!tags.length) return [];
+  return TOOL_IDS.filter((id) => s.tools[id]?.unlocked && id !== exclude && (tags.includes(id) || (TOOLS.find((t) => t.id === id)?.problems ?? []).some((p) => tags.includes(p))));
+}
+
 export function pickSuggestion(s: GameState, exclude?: string): string | null {
+  const leaned = leanedTools(s, exclude);
+  if (leaned.length) return leaned[daySeed(s.day.dayKey) % leaned.length];
   const { matching, other } = unlockedByProblem(s, exclude);
   const preferred = matching.length ? matching : other;
   const fallback = unlockedByProblem(s).matching.concat(unlockedByProblem(s).other);

@@ -1,0 +1,441 @@
+{
+  "source": "https://app.notion.com/p/42d351023fa281f5a1e6d6bb004784f2",
+  "syncedAt": "2026-12-05T14:17:48.311Z",
+  "mode": "sample",
+  "start": "s1",
+  "nodes": [
+    {
+      "id": "s1",
+      "scene": "s1",
+      "status": "Ready",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "Dot skids up on her roller skates, out of breath. \"Okay, don't laugh. The jukebox at the rink knows my name.\"",
+        "\"It played a song nobody has ever heard. The words were about you.\"",
+        "She presses a cassette into your hand. Blank label, warm like it sat in the sun.",
+        "\"Play it tonight. Not before. Promise?\"",
+        "You hide the cassette under your pillow. The label is still blank, but the reels have already moved, just a little.",
+        "At lunch Dot slides into the seat across from you. \"Did you hear it yet? Don't tell me if you did. I want to watch your face.\"",
+        "\"Fine, don't play it yet. But I stood by the jukebox after you left. It went quiet. Like it was waiting too.\"",
+        "She draws a tiny door on your notebook, then scribbles it out. \"Mr. Ambrose asked about you today. He never asks about anyone.\"",
+        "The rink smells like popcorn and wet wool. Someone queued a song; the needle skipped three times and landed on silence.",
+        "\"If I'm wrong,\" Dot says, lacing her skate, \"we just wasted a cassette. If I'm right, we should go to the record shop before he closes.\"",
+        "A kid bumps the jukebox. For a second it plays a bar you almost recognize, then it's \"Don't You Want Me\" again, like nothing happened.",
+        "\"Tomorrow,\" she says. \"Elm Street. Bring the tape. And don't you dare be late.\""
+      ],
+      "choices": [
+        {
+          "label": "",
+          "next": "s2",
+          "tags": [],
+          "sideQuest": null
+        }
+      ],
+      "bonusLine": null,
+      "title": "The jukebox at the rink",
+      "character": "dot",
+      "spellLine": "Dot says: \"Try {tool} today. If the jukebox is right, you'll need it.\"",
+      "sideQuest": "Listen to one song from the 1980s all the way through, doing nothing else.",
+      "eveningLine": "The tape hisses, then a voice you almost know says: \"Tomorrow. The record shop.\""
+    },
+    {
+      "id": "s2",
+      "scene": "s2",
+      "status": "Ready",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "The bell over the record shop door rings before you touch it. Mr. Ambrose doesn't look up. \"You brought the tape.\"",
+        "\"Some records only play for the right listener. Yours has been waiting a long time.\"",
+        "He slides a sleeve across the counter. No title, just a drawing of a door.",
+        "\"Doors like that open for people who feel the way they want to feel first. Practise.\"",
+        "You turn the sleeve over. On the back, in pencil, a street you know and a house you almost remember.",
+        "\"Your grandmother used to come in here,\" Mr. Ambrose says. \"She had a key she wouldn't talk about.\"",
+        "He wipes the counter, slowly. \"People think a record is just a record. Some of them are doors with a groove in the middle.\"",
+        "A customer starts to walk in, then stops, as if the bell told them not to. The door eases itself shut.",
+        "\"Practise what?\" you ask. He taps the drawing of the door. \"Feeling the way you mean to feel. The rest follows.\"",
+        "He wraps the sleeve in brown paper, the old way, with twine. \"Don't leave this on the bus.\"",
+        "In the window, the reflection of the shop is a second late. For a blink, the door in the drawing is open.",
+        "\"Tell Gran I still have the kettle on,\" he says. \"She'll know what that means. And you — keep the tape close.\""
+      ],
+      "choices": [
+        {
+          "label": "Sample choice A",
+          "next": "s3",
+          "tags": [
+            "overwhelm"
+          ],
+          "sideQuest": "Sample side quest A for s2. Katja writes the real task."
+        },
+        {
+          "label": "Sample choice B",
+          "next": "s4",
+          "tags": [
+            "procrastination"
+          ],
+          "sideQuest": "Sample side quest B for s2. Katja writes the real task."
+        }
+      ],
+      "bonusLine": "Sample bonus line for s2. Katja writes the real text.",
+      "title": "The record shop on Elm Street",
+      "character": "ambrose",
+      "spellLine": "Mr. Ambrose taps the counter: \"{tool}. Do it like you mean it.\"",
+      "sideQuest": "Tidy one small shelf or drawer so it feels like a shop you'd love to walk into.",
+      "eveningLine": "In the sleeve, a note in Gran's handwriting: \"Don't open the cedar closet. Yet.\""
+    },
+    {
+      "id": "s3",
+      "scene": "s3",
+      "status": "Ready",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "Gran is humming in the kitchen, a tune you heard on the tape. She stops when she sees you.",
+        "\"So he gave you the sleeve. Of course he did.\"",
+        "She puts a brass key on the table, next to the sugar bowl, and doesn't say anything about it.",
+        "\"The closet smells like rain when it's ready. You'll know.\"",
+        "You look at the key. It is heavier than it looks, as if it has been waiting in a pocket for years.",
+        "\"Eat first,\" Gran says, because she always does. The soup tastes like the kitchen you grew up in, only warmer.",
+        "She dries a cup that is already dry. \"The closet isn't a secret to punish you. It's a secret to keep you ready.\"",
+        "A moth ticks against the window, even though it's afternoon. Gran opens the latch and lets it in, then out again.",
+        "\"Dot's a good one,\" she says. \"Take her if you go. You shouldn't walk a new road alone.\"",
+        "The hallway is quiet. You stand in front of the cedar closet and don't touch it. The wood is cool.",
+        "After dark, Gran leaves the kitchen light on. \"For the moths,\" she says, which does not explain the light at all.",
+        "You sleep with the key under the same pillow as the tape. Once, you dream the closet breathes."
+      ],
+      "choices": [
+        {
+          "label": "Sample choice A",
+          "next": "p1",
+          "tags": [
+            "worry"
+          ],
+          "sideQuest": "Sample side quest A for s3. Katja writes the real task."
+        },
+        {
+          "label": "Sample choice B",
+          "next": "p2",
+          "tags": [
+            "pit"
+          ],
+          "sideQuest": null
+        }
+      ],
+      "bonusLine": "Sample bonus line for s3. Katja writes the real text.",
+      "title": "Gran's kitchen",
+      "character": "gran",
+      "spellLine": "Gran, stirring her tea: \"Start with {tool}, love. Small things open big doors.\"",
+      "sideQuest": "Make a cup of something warm and drink it slowly, no phone.",
+      "eveningLine": "That night the hallway smells like cedar and rain."
+    },
+    {
+      "id": "s4",
+      "scene": "s4",
+      "status": "Ready",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "Dot is sitting on your bed when you get home, staring at the TV. Channel 13 is all static.",
+        "\"Look. It keeps drawing the same shape.\" A door, flickering in the snow.",
+        "You touch the glass. It is warm, like a hand pressing back from the other side.",
+        "\"Whatever happens,\" Dot says, \"I'm coming with you.\"",
+        "\"We should tell Gran,\" you say. Dot shakes her head. \"She already knows. That's why she gave you the key.\"",
+        "Channel 13 draws the door again, slower this time, as if it wants you to memorize the handle.",
+        "You try another channel. Cartoons, news, a game show. Back to 13: the same door, and now a moth on the frame.",
+        "Dot puts on her jacket. \"If the closet is ready, we go tonight. If it isn't, we wait. I'm not scared. I'm just — ready.\"",
+        "The key leaves a faint brass mark on your palm, like a small coin you held too long.",
+        "Static fills the room. In it, very faintly, the song from the jukebox, the one nobody has ever heard.",
+        "\"That's us,\" Dot whispers. \"That's the song with your name. It's coming from the wall.\"",
+        "She takes your hand. \"Cedar closet. Rain smell. We promised we wouldn't be late.\""
+      ],
+      "choices": [
+        {
+          "label": "Sample choice A",
+          "next": "p3",
+          "tags": [
+            "fear"
+          ],
+          "sideQuest": null
+        },
+        {
+          "label": "Sample choice B",
+          "next": "p4",
+          "tags": [
+            "blocks"
+          ],
+          "sideQuest": "Sample side quest B for s4. Katja writes the real task."
+        }
+      ],
+      "bonusLine": "Sample bonus line for s4. Katja writes the real text.",
+      "title": "Channel 13",
+      "character": "dot",
+      "spellLine": "Dot, not taking her eyes off the screen: \"Do {tool}. I'll keep watch.\"",
+      "sideQuest": "Wear one thing today that makes you feel like the main character.",
+      "eveningLine": "The key is warm in your pocket. The closet wall is gone."
+    },
+    {
+      "id": "p1",
+      "scene": "Sample path p1",
+      "status": "Ready",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "Sample line 1 for p1. Katja writes the real text.",
+        "Sample line 2 for p1. Katja writes the real text.",
+        "Sample line 3 for p1. Katja writes the real text."
+      ],
+      "choices": [
+        {
+          "label": "",
+          "next": "s5",
+          "tags": [],
+          "sideQuest": null
+        }
+      ],
+      "bonusLine": null,
+      "title": "Sample path p1",
+      "character": "gran",
+      "spellLine": "For today, try {tool}.",
+      "sideQuest": null,
+      "eveningLine": ""
+    },
+    {
+      "id": "p2",
+      "scene": "Sample path p2",
+      "status": "Ready",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "Sample line 1 for p2. Katja writes the real text.",
+        "Sample line 2 for p2. Katja writes the real text.",
+        "Sample line 3 for p2. Katja writes the real text."
+      ],
+      "choices": [
+        {
+          "label": "",
+          "next": "s5",
+          "tags": [],
+          "sideQuest": null
+        }
+      ],
+      "bonusLine": null,
+      "title": "Sample path p2",
+      "character": "gran",
+      "spellLine": "For today, try {tool}.",
+      "sideQuest": null,
+      "eveningLine": ""
+    },
+    {
+      "id": "p3",
+      "scene": "Sample path p3",
+      "status": "Ready",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "Sample line 1 for p3. Katja writes the real text.",
+        "Sample line 2 for p3. Katja writes the real text.",
+        "Sample line 3 for p3. Katja writes the real text."
+      ],
+      "choices": [
+        {
+          "label": "",
+          "next": "s5",
+          "tags": [],
+          "sideQuest": null
+        }
+      ],
+      "bonusLine": null,
+      "title": "Sample path p3",
+      "character": "dot",
+      "spellLine": "For today, try {tool}.",
+      "sideQuest": null,
+      "eveningLine": ""
+    },
+    {
+      "id": "p4",
+      "scene": "Sample path p4",
+      "status": "Ready",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "Sample line 1 for p4. Katja writes the real text.",
+        "Sample line 2 for p4. Katja writes the real text.",
+        "Sample line 3 for p4. Katja writes the real text."
+      ],
+      "choices": [
+        {
+          "label": "",
+          "next": "s5",
+          "tags": [],
+          "sideQuest": null
+        }
+      ],
+      "bonusLine": null,
+      "title": "Sample path p4",
+      "character": "dot",
+      "spellLine": "For today, try {tool}.",
+      "sideQuest": null,
+      "eveningLine": ""
+    },
+    {
+      "id": "s5",
+      "scene": "s5",
+      "status": "Ready",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "The back of the closet opens onto a sky the colour of a cassette label. A moth the size of a kite settles on the doorframe.",
+        "\"You took your time,\" it says, not unkindly.",
+        "\"Here, the way you feel is the way the road goes. Feel good, and the path appears.\"",
+        "It folds its wings. \"Come back tomorrow. Bring the song.\"",
+        "Behind the moth, a path of pale stones appears only when you look at it sideways.",
+        "\"Don't run,\" it says. \"Running here takes you in circles. Feeling does the walking.\"",
+        "Dot steps through after you, skates over her shoulder. \"Okay. This is new. I like new.\"",
+        "The air smells like rain and vinyl. A jukebox stands under a tree that has cassette ribbon for leaves.",
+        "\"Your song is in there,\" the moth says. \"Not all of it. Songs this long take days to finish.\"",
+        "You press a button. One true verse plays, then the machine goes kind and quiet, as if to say: come back.",
+        "Far off, a record shop bell rings in a place that is not Elm Street, and is.",
+        "\"That's enough for today,\" the moth says. \"The next page is still being written. Keep practising the feeling. We'll be here.\""
+      ],
+      "choices": [
+        {
+          "label": "Sample choice A",
+          "next": "p5",
+          "tags": [
+            "resistance"
+          ],
+          "sideQuest": "Sample side quest A for s5. Katja writes the real task."
+        },
+        {
+          "label": "Sample choice B",
+          "next": "p6",
+          "tags": [
+            "unworthy"
+          ],
+          "sideQuest": "Sample side quest B for s5. Katja writes the real task."
+        }
+      ],
+      "bonusLine": "Sample bonus line for s5. Katja writes the real text.",
+      "title": "The other side of the closet",
+      "character": "moth",
+      "spellLine": "The Moth hums: \"{tool} is a kind of map. Follow it today.\"",
+      "sideQuest": null,
+      "eveningLine": "Somewhere a jukebox plays your song, and the next page is still being written."
+    },
+    {
+      "id": "p5",
+      "scene": "Sample path p5",
+      "status": "Ready",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "Sample line 1 for p5. Katja writes the real text.",
+        "Sample line 2 for p5. Katja writes the real text.",
+        "Sample line 3 for p5. Katja writes the real text."
+      ],
+      "choices": [
+        {
+          "label": "",
+          "next": "endA",
+          "tags": [],
+          "sideQuest": null
+        }
+      ],
+      "bonusLine": null,
+      "title": "Sample path p5",
+      "character": "moth",
+      "spellLine": "For today, try {tool}.",
+      "sideQuest": null,
+      "eveningLine": ""
+    },
+    {
+      "id": "p6",
+      "scene": "Sample path p6",
+      "status": "Ready",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "Sample line 1 for p6. Katja writes the real text.",
+        "Sample line 2 for p6. Katja writes the real text.",
+        "Sample line 3 for p6. Katja writes the real text."
+      ],
+      "choices": [
+        {
+          "label": "",
+          "next": "endB",
+          "tags": [],
+          "sideQuest": null
+        }
+      ],
+      "bonusLine": null,
+      "title": "Sample path p6",
+      "character": "moth",
+      "spellLine": "For today, try {tool}.",
+      "sideQuest": null,
+      "eveningLine": ""
+    },
+    {
+      "id": "endA",
+      "scene": "Sample ending A",
+      "status": "Ready",
+      "sample": true,
+      "ending": "A",
+      "lines": [
+        "Sample line 1 for endA. Katja writes the real text.",
+        "Sample line 2 for endA. Katja writes the real text.",
+        "Sample line 3 for endA. Katja writes the real text."
+      ],
+      "choices": [],
+      "bonusLine": null,
+      "title": "Sample ending A",
+      "character": "moth",
+      "spellLine": "For today, try {tool}.",
+      "sideQuest": null,
+      "eveningLine": ""
+    },
+    {
+      "id": "endB",
+      "scene": "Sample ending B",
+      "status": "Ready",
+      "sample": true,
+      "ending": "B",
+      "lines": [
+        "Sample line 1 for endB. Katja writes the real text.",
+        "Sample line 2 for endB. Katja writes the real text.",
+        "Sample line 3 for endB. Katja writes the real text."
+      ],
+      "choices": [],
+      "bonusLine": null,
+      "title": "Sample ending B",
+      "character": "moth",
+      "spellLine": "For today, try {tool}.",
+      "sideQuest": null,
+      "eveningLine": ""
+    },
+    {
+      "id": "old1",
+      "scene": "Sample retired",
+      "status": "Retired",
+      "sample": true,
+      "ending": null,
+      "lines": [
+        "Sample line 1 for old1. Katja writes the real text."
+      ],
+      "choices": [
+        {
+          "label": "",
+          "next": "s5",
+          "tags": [],
+          "sideQuest": null
+        }
+      ],
+      "bonusLine": null,
+      "title": "Sample retired",
+      "character": "dot",
+      "spellLine": "For today, try {tool}.",
+      "sideQuest": null,
+      "eveningLine": ""
+    }
+  ]
+}

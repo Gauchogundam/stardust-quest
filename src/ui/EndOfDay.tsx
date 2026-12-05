@@ -203,8 +203,11 @@ function LetterCard({ letterId }: { letterId: string }) {
 
 /** Evening letter: a recap of the lines unlocked today, and a teaser that the story continues — without revealing or skipping the next line. */
 function StoryLine({ env }: { env: Envelope }) {
+  const { state: gs } = useGame();
   if (typeof env.storyFrom === 'number' && typeof env.storyTo === 'number') {
-    const recap = eveningRecap(env.storyFrom, env.storyTo);
+    // A letter from an earlier read-through (before starting over) has no lines on this path.
+    const sameRun = (env.storyRun ?? 0) === (gs.story.run ?? 0);
+    const recap = sameRun ? eveningRecap(env.storyFrom, env.storyTo, gs) : eveningRecap(0, 0, gs);
     const last = recap.beats[recap.beats.length - 1];
     const c = last ? CHARACTERS[last.scene.character] : CHARACTERS[STORY[0]?.character];
     const sample = recap.beats.some((b) => b.scene.sample) || STORY.some((sc) => sc.sample);
@@ -216,7 +219,7 @@ function StoryLine({ env }: { env: Envelope }) {
           <p key={b.index} className="letter-text">{b.firstOfScene && b.scene.title ? <><strong>{b.scene.title}.</strong> </> : null}{b.text}</p>
         ))}
         {recap.more && <p className="letter-text muted">The story picks up here tomorrow.</p>}
-        {recap.ended && !recap.empty && <p className="letter-text muted">More story is coming.</p>}
+        {recap.ended && !recap.empty && <p className="letter-text muted">You reached an ending. The Story tab has what comes next.</p>}
         {c && <p className="letter-from small">after today's visit from {c.name}</p>}
       </div>
     );

@@ -1,0 +1,20 @@
+Story Branches outline (sample mode, start "s1")
+
+s1 - The jukebox at the rink - 12 lines (Sample)
+then: s2 - The record shop on Elm Street - 12 lines (Sample)
+  A "Sample choice A" (quests: overwhelm; side quest): s3 - Gran's kitchen - 12 lines (Sample)
+    A "Sample choice A" (quests: worry; side quest): p1 - Sample path p1 - 3 lines (Sample)
+    then: s5 - The other side of the closet - 12 lines (Sample)
+      A "Sample choice A" (quests: resistance; side quest): p5 - Sample path p5 - 3 lines (Sample)
+      then: endA - Sample ending A - 3 lines [Ending A] (Sample)
+      B "Sample choice B" (quests: unworthy; side quest): p6 - Sample path p6 - 3 lines (Sample)
+      then: endB - Sample ending B - 3 lines [Ending B] (Sample)
+    B "Sample choice B" (quests: pit): p2 - Sample path p2 - 3 lines (Sample)
+    then: s5 (see above)
+  B "Sample choice B" (quests: procrastination; side quest): s4 - Channel 13 - 12 lines (Sample)
+    A "Sample choice A" (quests: fear): p3 - Sample path p3 - 3 lines (Sample)
+    then: s5 (see above)
+    B "Sample choice B" (quests: blocks; side quest): p4 - Sample path p4 - 3 lines (Sample)
+    then: s5 (see above)
+
+Retired (kept for anyone who already read them): old1

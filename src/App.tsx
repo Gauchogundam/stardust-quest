@@ -10,6 +10,7 @@ import { Today } from './ui/Today';
 import { Onboarding } from './ui/Onboarding';
 import { SpellSwap } from './ui/SpellSwap';
 import { StoryPopup, VisitSheet } from './ui/Visit';
+import { ChoicePopup } from './ui/Choice';
 import { PersonaFlow } from './ui/PersonaFlow';
 import { Backdrop } from './ui/common';
 import { useGame } from './ui/store';
@@ -70,6 +71,7 @@ export default function App() {
       <Onboarding />
       <Sparkles />
       <StoryPopup />
+      <ChoicePopup />
     </div>
   );
 }

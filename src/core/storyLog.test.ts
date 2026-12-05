@@ -26,7 +26,7 @@ describe('tester reset day never touches the story', () => {
   it('rewinding the story is a separate tester action', () => {
     let s = allSteps(createInitialState('2026-12-04'));
     s = rewindStory(s);
-    expect(s.story).toEqual({ line: 0, seen: 0, endSeen: false, dates: [] });
+    expect(s.story).toMatchObject({ line: 0, seen: 0, endSeen: false, dates: [], path: ['s1'], choices: [] });
     expect(storyLog(s).scenes).toHaveLength(0);
   });
 
@@ -81,7 +81,7 @@ describe('repairing the story on load', () => {
 
   it('unknown dates show as earlier, never invented', () => {
     let s = createInitialState('2026-12-05');
-    s = { ...s, story: { line: 3, seen: 3, endSeen: false, dates: [] }, day: { ...s.day, storyAtStart: 3 } };
+    s = { ...s, story: { ...s.story, line: 3, seen: 3, dates: [] }, day: { ...s.day, storyAtStart: 3 } };
     expect(repairStory(s).story.dates).toEqual(['', '', '']);
   });
 
@@ -89,7 +89,7 @@ describe('repairing the story on load', () => {
     let s = allSteps(createInitialState('2026-12-02'));
     s = endDay(s);
     s = rollover(s, '2026-12-03');
-    const broken = { ...s, story: { line: 0, seen: 0, endSeen: false, dates: [] }, day: { ...s.day, storyAtStart: 0 } };
+    const broken = { ...s, story: { ...s.story, line: 0, seen: 0, dates: [] }, day: { ...s.day, storyAtStart: 0 } };
     const fixed = repairStory(broken);
     expect(fixed.story.line).toBe(7);
     expect(fixed.day.storyAtStart).toBe(7);

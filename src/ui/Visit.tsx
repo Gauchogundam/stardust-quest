@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   CHARACTERS, SIDE_QUEST_JOULES, clearStoryPopup, hasMoreStory, linesReadInScene, markVisitSeen, setSideQuest, storyRanOut, todayScene, visitOpen,
-  beatAt, fillTool, type StoryCharacter,
+  beatAt, choiceDue, fillTool, type StoryCharacter,
 } from '../core';
 import { loadPrefs, PREFS_EVENT } from '../notify/prefs';
 import { Backdrop, SampleTag } from './common';
@@ -111,11 +111,14 @@ export function VisitSheet({ onClose }: { onClose: () => void }) {
           {read.length === 0 && (
             <p className="scene-locked small">Finish a step of your 7 M's to hear what happens next.</p>
           )}
-          {more && read.length > 0 && (
+          {more && read.length > 0 && !choiceDue(s) && (
             <p className="scene-locked small">🔒 Finish a step of your 7 M's to hear the next line.</p>
           )}
+          {choiceDue(s) && (
+            <p className="scene-locked small">A choice is waiting. Open the Story tab to pick what happens next.</p>
+          )}
           {storyRanOut(s) && (
-            <p className="small muted">More story is coming.</p>
+            <p className="small muted">You reached an ending. Open the Story tab to start over or begin a new story.</p>
           )}
         </div>
         <div className="card">
@@ -212,18 +215,18 @@ export function StoryPopup() {
     const c = CHARACTERS[scene.character];
     return (
       <div className="popup-scrim story-popup-scrim" onClick={close}>
-        <div className="popup card story-popup" role="dialog" aria-label="More story is coming" onClick={(e) => e.stopPropagation()}>
+        <div className="popup card story-popup" role="dialog" aria-label="You reached an ending" onClick={(e) => e.stopPropagation()}>
           {c && <Silhouette c={c} size={88} />}
           {c && <p className="story-popup-name">{c.name}</p>}
-          <h2>More story is coming</h2>
-          <p className="small">You've reached the end of the sample story. The next page is still being written. {scene.sample && <SampleTag />}</p>
+          <h2>You reached an ending</h2>
+          <p className="small">Open the Story tab to start over and choose differently, or to begin a new story. {scene.sample && <SampleTag />}</p>
           <button className="btn primary" onClick={close}>{skin.labels.popupClose}</button>
         </div>
       </div>
     );
   }
 
-  const beat = beatAt(pending);
+  const beat = beatAt(pending, s);
   if (!beat) return null;
   const c = CHARACTERS[beat.scene.character];
   const title = beat.firstOfScene ? beat.scene.title : undefined;

@@ -7,7 +7,7 @@ interface Toast {
 }
 
 interface Ctx {
-  showUndo: (name: string, onUndo: () => void) => void;
+  showUndo: (name: string, onUndo: () => void, opts?: { message?: string; ms?: number }) => void;
   hide: () => void;
 }
 const ToastContext = createContext<Ctx | null>(null);
@@ -28,10 +28,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToast(null);
   }, []);
   const showUndo = useCallback(
-    (name: string, onUndo: () => void) => {
+    (name: string, onUndo: () => void, opts?: { message?: string; ms?: number }) => {
       clearTimeout(timer.current);
-      setToast({ message: skin.labels.undoToast(name), onUndo });
-      timer.current = setTimeout(() => setToast(null), HOLD_MS);
+      setToast({ message: opts?.message ?? skin.labels.undoToast(name), onUndo });
+      timer.current = setTimeout(() => setToast(null), opts?.ms ?? HOLD_MS);
     },
     [skin.labels],
   );

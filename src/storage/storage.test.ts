@@ -126,7 +126,7 @@ describe('LocalStorageAdapter', () => {
     old.envelopes = [{ id: 'env1', dayKey: '2026-11-30', base: 5, multiplier: 1, joules: 5, opened: false }];
     mem.set('k', JSON.stringify(old));
     const loaded = await new LocalStorageAdapter('k').load();
-    expect(loaded?.story).toEqual({ line: 0, seen: 0, endSeen: false, dates: [] });
+    expect(loaded?.story).toMatchObject({ line: 0, seen: 0, endSeen: false, dates: [], path: ['s1'], choices: [] });
     expect(loaded?.day.visit).toEqual({ seen: false, sideQuest: 'none' });
     expect(loaded?.envelopes[0].sceneId).toBeUndefined();
   });
@@ -172,5 +172,24 @@ describe('LocalStorageAdapter', () => {
     const log = storyLog(loaded!);
     expect(log.unlocked).toBe(10);
     expect(log.scenes[0].lines.every((l) => l.date === '2026-12-04')).toBe(true);
+  });
+
+  it("Katja's pre-branch save in s2 loads in the same spot, with her lines and dates in the Story tab", async () => {
+    const s = createInitialState('2026-12-05');
+    const raw = JSON.parse(JSON.stringify(s));
+    const dates = [...Array(7).fill('2026-12-03'), ...Array(10).fill('2026-12-04')];
+    raw.story = { line: 17, seen: 17, endSeen: false, dates };
+    raw.day.storyAtStart = 17;
+    delete raw.day.choicePrompt;
+    mem.set('k', JSON.stringify(raw));
+    const loaded = (await new LocalStorageAdapter('k').load())!;
+    expect(loaded.story.path).toEqual(['s1', 's2']);
+    expect(loaded.story.line).toBe(17);
+    expect(loaded.story.dates).toEqual(dates);
+    expect(loaded.day.choicePrompt).toBe(false);
+    const log = storyLog(loaded);
+    expect(log.scenes.map((g) => g.nodeId)).toEqual(['s1', 's2']);
+    expect(log.scenes[1].lines).toHaveLength(5);
+    expect(log.scenes[1].scene.title).toBe('The record shop on Elm Street');
   });
 });

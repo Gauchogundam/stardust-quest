@@ -528,3 +528,17 @@ p { margin: 6px 0; }
 .story-text { line-height: 1.45; }
 .story-date { flex: none; white-space: nowrap; }
 .tabbar button { min-width: 0; }
+
+/* Story choices: two big taps, thumb-reachable, no swipe */
+.choice-buttons { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.choice-btn { width: 100%; min-height: 64px; font-size: 18px; font-weight: 700; padding: 14px 16px; border-radius: 16px; background: var(--tab-active-bg); color: var(--tab-active-ink); border: none; touch-action: manipulation; white-space: normal; line-height: 1.3; }
+.choice-popup { max-width: 360px; }
+.choice-later { margin-top: 4px; min-height: 44px; }
+.story-side-quest { border-style: dashed; }
+.story-side-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+.story-fork { margin: 4px 0 0; font-style: italic; }
+.story-bonus { border-left: 3px solid var(--accent, #c9a227); padding-left: 10px; }
+.story-choice-card .choice-buttons { margin-top: 4px; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Choice popup sits low so both buttons are under the thumb */
+.choice-scrim { place-items: end center; padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px) + 16px); }

@@ -10,7 +10,9 @@ const allLines = () => STORY.reduce((n, sc) => n + sc.lines.length, 0);
 describe('morning visit and daily story', () => {
   it('sample scenes are marked, have a known character, a title, and enough lines that a 7-step day does not finish a scene', () => {
     expect(STORY.length).toBeGreaterThanOrEqual(3);
-    expect(storyLength()).toBe(allLines());
+    // Before any line is read, the path is just the opening node.
+    expect(storyLength()).toBe(STORY[0].lines.length);
+    expect(allLines()).toBe(60);
     for (const sc of STORY) {
       expect(sc.sample).toBe(true);
       expect(CHARACTERS[sc.character]).toBeTruthy();
@@ -76,10 +78,10 @@ describe('morning visit and daily story', () => {
   it('when a scene runs out, the next step flows into the next scene and the popup names the new character', () => {
     let s = createInitialState(D);
     const firstLen = STORY[0].lines.length;
-    s = { ...s, story: { line: firstLen, seen: firstLen, endSeen: false, dates: [] }, day: { ...s.day, storyAtStart: firstLen } };
+    s = { ...s, story: { ...s.story, line: firstLen, seen: firstLen }, day: { ...s.day, storyAtStart: firstLen } };
     s = markStepDone(s, 'elixir');
     expect(s.story.line).toBe(firstLen + 1);
-    const beat = beatAt(s.day.storyPopup as number);
+    const beat = beatAt(s.day.storyPopup as number, s);
     expect(s.day.storyPopup).toBe(firstLen);
     expect(beat?.firstOfScene).toBe(true);
     expect(beat?.scene.id).toBe(STORY[1].id);
@@ -117,10 +119,12 @@ describe('morning visit and daily story', () => {
     expect(s.day.storyPopup).toBeNull();
   });
 
-  it('after the last line, the next finished step shows a once-only "more story is coming" popup', () => {
+  it('after an ending\'s last line, the next finished step shows a once-only ending popup', () => {
     let s = createInitialState(D);
-    const total = storyLength();
-    s = { ...s, story: { line: total, seen: total, endSeen: false, dates: [] }, day: { ...s.day, storyAtStart: total } };
+    const path = ['s1', 's2', 's3', 'p1', 's5', 'p5', 'endA'];
+    s = { ...s, story: { ...s.story, path } };
+    const total = storyLength(s);
+    s = { ...s, story: { ...s.story, line: total, seen: total }, day: { ...s.day, storyAtStart: total } };
     expect(storyRanOut(s)).toBe(true);
     s = markStepDone(s, 'elixir');
     expect(s.story.line).toBe(total);
@@ -147,10 +151,12 @@ describe('morning visit and daily story', () => {
     expect(mid.seen).toBe(2);
     // New-format saves keep their line index.
     expect(migrateStory({ line: 9, seen: 9, endSeen: false }).line).toBe(9);
-    // Past the last scene: every line is already read.
+    // Past the old last scene: the old straight order is followed into s3 (the branch that matches it), then the s3 fork waits.
     const done = migrateStory({ chapter: 99 });
-    expect(done.line).toBe(storyLength());
-    expect(done.endSeen).toBe(true);
+    expect(done.path).toEqual(['s1', 's2', 's3']);
+    expect(done.line).toBe(STORY[0].lines.length + STORY[1].lines.length + STORY[2].lines.length);
+    expect(done.choices).toEqual([{ node: 's2', pick: 'A', on: '', at: 0, startBefore: 0, migrated: true }]);
+    expect(done.endSeen).toBe(false);
   });
 
   it("tonight's letter recaps today's lines and teases a continuation without skipping ahead", () => {

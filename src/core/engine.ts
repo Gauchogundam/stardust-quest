@@ -33,7 +33,7 @@ import { emptyPersona, problemById } from './persona';
 import { MIRROR_ACTIONS, actionsForStage, mirrorKey, stageFor, type MirrorAction } from './mirror';
 import { pickSuggestion, spellSwapOptions } from './spell';
 import { STARTING_PIECES, letterForIndex, nextChestPiece } from './content';
-import { SIDE_QUEST_JOULES, applyStoryProgress, todayScene } from './story';
+import { SIDE_QUEST_JOULES, applyStoryProgress, newStory, todayScene } from './story';
 import { outfitBonus, outfitChosen } from './wardrobe';
 
 export type Rng = () => number;
@@ -47,7 +47,7 @@ function newStep(): StepState {
 export function newDay(dayKey: string): DayState {
   const steps = {} as Record<StepId, StepState>;
   for (const id of STEP_IDS) steps[id] = newStep();
-  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false, completedAt: {}, mirror: { stage: 1, actionIds: [], counted: false }, visit: { seen: false, sideQuest: 'none' }, outfit: { pieces: {} }, storyAtStart: 0, storyPopup: null };
+  return { dayKey, steps, stardust: 0, spellToolIds: [], addedTools: [], toolsDone: [], ended: false, completedAt: {}, mirror: { stage: 1, actionIds: [], counted: false }, visit: { seen: false, sideQuest: 'none' }, outfit: { pieces: {} }, storyAtStart: 0, storyPopup: null, choicePrompt: false };
 }
 
 export const defaultSettings: Settings = {
@@ -83,7 +83,7 @@ export function createInitialState(todayDate: string): GameState {
     persona: emptyPersona(),
     mirror: { completedDays: 0 },
     wardrobe: { owned: [...STARTING_PIECES], looks: [], looksOnly: false },
-    story: { line: 0, seen: 0, endSeen: false, dates: [] },
+    story: newStory(),
     nextId: 1,
   }));
 }
@@ -506,7 +506,7 @@ export function endDay(s: GameState): GameState {
   if (s.day.ended) return s;
   const { base, multiplier, total } = dayJoules(s);
   const [n, id] = genId(s, 'env');
-  const envelope: Envelope = { id, dayKey: s.day.dayKey, base, multiplier, joules: total, opened: false, sceneId: todayScene(s).id, storyFrom: s.day.storyAtStart, storyTo: s.story.line };
+  const envelope: Envelope = { id, dayKey: s.day.dayKey, base, multiplier, joules: total, opened: false, sceneId: todayScene(s).id, storyFrom: Math.max(0, s.day.storyAtStart), storyTo: s.story.line, storyRun: s.story.run ?? 0 };
   return { ...n, day: { ...n.day, ended: true }, envelopes: [...n.envelopes, envelope] };
 }
 

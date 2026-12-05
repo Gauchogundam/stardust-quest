@@ -1,0 +1,31 @@
+flowchart TD
+  n_s1["s1: The jukebox at the rink"]
+  n_s2["s2: The record shop on Elm Street"]
+  n_s3["s3: Gran's kitchen"]
+  n_s4["s4: Channel 13"]
+  n_p1["p1: Sample path p1"]
+  n_p2["p2: Sample path p2"]
+  n_p3["p3: Sample path p3"]
+  n_p4["p4: Sample path p4"]
+  n_s5["s5: The other side of the closet"]
+  n_p5["p5: Sample path p5"]
+  n_p6["p6: Sample path p6"]
+  n_endA(["endA: Sample ending A (Ending A)"])
+  n_endB(["endB: Sample ending B (Ending B)"])
+  n_old1["old1: Sample retired (Retired)"]
+  n_s1 --> n_s2
+  n_s2 -->|"A: Sample choice A"| n_s3
+  n_s2 -->|"B: Sample choice B"| n_s4
+  n_s3 -->|"A: Sample choice A"| n_p1
+  n_s3 -->|"B: Sample choice B"| n_p2
+  n_s4 -->|"A: Sample choice A"| n_p3
+  n_s4 -->|"B: Sample choice B"| n_p4
+  n_p1 --> n_s5
+  n_p2 --> n_s5
+  n_p3 --> n_s5
+  n_p4 --> n_s5
+  n_s5 -->|"A: Sample choice A"| n_p5
+  n_s5 -->|"B: Sample choice B"| n_p6
+  n_p5 --> n_endA
+  n_p6 --> n_endB
+  n_old1 --> n_s5

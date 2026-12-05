@@ -53,6 +53,8 @@ export interface DayState {
   storyAtStart: number;
   /** Pending story popup: a line index, or 'end' when the sample story has run out */
   storyPopup: number | 'end' | null;
+  /** the choice popup is waiting to show (queued after the first finished step once a choice is due) */
+  choicePrompt: boolean;
 }
 
 /** The 10 level-up reward types from the spec, in the spec's order. */
@@ -84,6 +86,8 @@ export interface Envelope {
   storyFrom?: number;
   /** line index when the day ended (recap is storyFrom..storyTo, and does not skip ahead) */
   storyTo?: number;
+  /** read-through the recap belongs to (missing = 0) */
+  storyRun?: number;
   /** filled in when opened, so the UI can animate the gauge */
   result?: {
     levelBefore: number;
@@ -167,7 +171,26 @@ export interface GameState {
   /** Dress-up wardrobe: pieces owned (start pieces + chest finds) and saved looks */
   wardrobe: WardrobeState;
   /** Daily story: line = how many lines are unlocked across every scene; seen = lines already shown in a popup; endSeen = the "more story is coming" note was already shown */
-  story: { line: number; seen: number; endSeen: boolean; dates: string[] };
+  story: {
+    line: number;
+    seen: number;
+    endSeen: boolean;
+    dates: string[];
+    /** node ids walked in this read-through (src/core/branches.ts); the last one is the current node */
+    path: string[];
+    /** choices made at forks, in order */
+    choices: StoryChoice[];
+    /** quest tags from the last choice; suggestions lean on them until the next choice */
+    lean: string[];
+    /** side quests opened by choices; the bonus line unlocks when done */
+    sideQuests: { node: string; pick: 'A' | 'B'; openedOn: string; doneOn: string | null }[];
+    /** endings reached in earlier read-throughs */
+    endings: { ending: 'A' | 'B'; on: string }[];
+    /** read-through number (goes up when starting over), so old envelopes don't mix into a new read */
+    run: number;
+    /** date the choice popup was last offered (one offer a day, a tester new day doesn't re-offer) */
+    offeredOn: string;
+  };
   // dates[i] = the day (YYYY-MM-DD) line i was unlocked, or '' when an older save did not record it
   nextId: number;
 }
@@ -186,4 +209,16 @@ export interface WardrobeState {
   looks: SavedLook[];
   /** hide bonus numbers in the picker and just choose on style */
   looksOnly: boolean;
+}
+
+export interface StoryChoice {
+  node: string;
+  pick: 'A' | 'B';
+  /** YYYY-MM-DD the choice was made ('' for choices carried over from the straight story) */
+  on: string;
+  /** ms timestamp, for the 5-second undo */
+  at: number;
+  /** storyAtStart before the pick, so undo can put it back */
+  startBefore: number;
+  migrated?: boolean;
 }

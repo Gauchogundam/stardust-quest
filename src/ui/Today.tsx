@@ -3,6 +3,7 @@ import { SideMeters } from './SideMeters';
 import { useGame } from './store';
 import { Bell, ReminderBanner } from './notify';
 import { VisitCard } from './Visit';
+import { StorySideQuestCards } from './Choice';
 
 export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) => void; openEnd: () => void; openTool: (id: string) => void }) {
   const { state: s, skin } = useGame();
@@ -39,6 +40,7 @@ export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) 
         </header>
 
         <VisitCard />
+        <StorySideQuestCards />
 
         <ol className="path">
           {STEP_IDS.map((id, i) => {

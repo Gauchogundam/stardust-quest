@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CHEST_REWARDS, formatSunTime, joulesForLevel, pieceById, unopenedChests, updateSettings, type ThemeOverride } from '../core';
 import { requestBrowserLocation } from './geo';
+import { BackupCard } from './BackupCard';
 import { skins } from '../skins';
 import { Gauge, SampleTag, Segmented } from './common';
 import { useGame } from './store';
@@ -74,6 +75,7 @@ export function Me({ openEnd }: { openEnd: () => void }) {
         <Credits />
       </section>
       <ReminderSettings />
+      <BackupCard />
 
       <section className="card">
         <h2>⚙️ {L.settingsTitle}</h2>
