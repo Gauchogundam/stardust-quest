@@ -1,7 +1,13 @@
-// Hourly: sends one combined web-push per device. Called by pg_cron through pg_net with a shared secret.
+// Every cron tick: sends at most one web-push per device (morning, Star Jar evening, follow-up or hourly). Called by pg_cron through pg_net with a shared secret.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
-import { planPush, type ReminderRow } from '../_shared/select.ts';
+import { planPush, type Plan, type ReminderRow } from '../_shared/select.ts';
+
+// Which once-only column each kind of message claims, and how it is tagged on the phone.
+const CLAIM_COL: Record<Plan['kind'], string> = { morning: 'last_morning', starjar: 'last_starjar', followup: 'follow_up_sent', hourly: 'last_hourly' };
+const TAG: Record<Plan['kind'], string> = { morning: 'stardust-morning', starjar: 'stardust-starjar', followup: 'stardust-followup', hourly: 'stardust-hourly' };
+const claimValue = (p: Plan): string | boolean =>
+  p.kind === 'morning' ? p.claim.last_morning : p.kind === 'starjar' ? p.claim.last_starjar : p.kind === 'followup' ? true : p.claim.last_hourly;
 
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 
@@ -35,7 +41,7 @@ Deno.serve(async (req) => {
   const seen = new Set<string>();
   const unique = (subs ?? []).filter((s) => (seen.has(s.endpoint) ? false : (seen.add(s.endpoint), true)));
 
-  const out = { subscriptions: unique.length, sent: 0, morning: 0, followup: 0, hourly: 0, skipped: 0, removed: 0, failed: 0, dry_run: !!body.dry_run, plans: [] as { kind: string; title: string; body: string }[] };
+  const out = { subscriptions: unique.length, sent: 0, morning: 0, starjar: 0, followup: 0, hourly: 0, skipped: 0, removed: 0, failed: 0, dry_run: !!body.dry_run, plans: [] as { kind: string; title: string; body: string }[] };
   const rowsCache = new Map<string, ReminderRow[]>();
   for (const s of unique) {
     if (!rowsCache.has(s.user_id)) {
@@ -51,6 +57,7 @@ Deno.serve(async (req) => {
       dayEnd: s.day_end,
       lastMorning: s.last_morning,
       lastHourly: s.last_hourly,
+      lastStarJar: s.last_starjar,
       lastCompletedAt: s.last_completed_at,
       followUpSent: s.follow_up_sent !== false,
     });
@@ -59,8 +66,8 @@ Deno.serve(async (req) => {
       continue;
     }
     // Claim this slot first (compare-and-set), so overlapping runs can never send the same message twice.
-    const col = plan.kind === 'morning' ? 'last_morning' : plan.kind === 'followup' ? 'follow_up_sent' : 'last_hourly';
-    const claimed = plan.kind === 'morning' ? plan.claim.last_morning : plan.kind === 'followup' ? true : plan.claim.last_hourly;
+    const col = CLAIM_COL[plan.kind];
+    const claimed = claimValue(plan);
     const prev = s[col] ?? (plan.kind === 'followup' ? false : null);
     let upd = db.from('push_subscriptions').update({ [col]: claimed }).eq('user_id', s.user_id).eq('endpoint', s.endpoint);
     upd = prev === null ? upd.is(col, null) : upd.eq(col, prev);
@@ -79,8 +86,8 @@ Deno.serve(async (req) => {
     try {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ title: plan.notice.title, body: plan.notice.body, tag: plan.kind === 'morning' ? 'stardust-morning' : plan.kind === 'followup' ? 'stardust-followup' : 'stardust-hourly' }),
-        { TTL: plan.kind === 'morning' ? 3600 : 3000, urgency: 'normal' },
+        JSON.stringify({ title: plan.notice.title, body: plan.notice.body, tag: TAG[plan.kind] }),
+        { TTL: plan.kind === 'morning' || plan.kind === 'starjar' ? 3600 : 3000, urgency: 'normal' },
       );
       out.sent++;
       out[plan.kind]++;

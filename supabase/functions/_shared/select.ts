@@ -39,9 +39,11 @@ export function inQuietHours(hour: number, start: number, end: number): boolean 
  * looking only AFTER the furthest card already done today. Skipped earlier cards are not reminded.
  * Rows synced on an earlier day count as not done (a new day resets everything); only the permanent
  * cards carry over, "tool:" extras from an older day are dropped.
+ * The Star Jar card is left out here: it only gets the one evening reminder (see starJarPlan).
  */
 export function currentReminder(rows: ReminderRow[], local: LocalTime): ReminderRow | null {
   const live = rows
+    .filter((r) => r.card_id !== STAR_JAR_CARD) // the Star Jar has its own evening reminder, never a daytime one
     .filter((r) => r.for_date === local.date || !r.card_id.startsWith('tool:'))
     .sort((a, b) => a.position - b.position);
   let lastDone = -1;
@@ -52,6 +54,55 @@ export function currentReminder(rows: ReminderRow[], local: LocalTime): Reminder
     if (live[i].bell_on) return live[i];
   }
   return null;
+}
+
+// ---------- Star Jar: one evening reminder instead of the daytime ones ----------
+
+/** Local hour (in each user's own IANA zone) for the Star Jar reminder. Change this one number to move it. */
+export const STAR_JAR_REMINDER_HOUR = 20;
+export const STAR_JAR_CARD = 'starjar';
+/** When the day ends (or quiet hours start) before or close to the reminder hour, remind this many minutes before the end instead. */
+export const STAR_JAR_LEAD_MIN = 30;
+/** A late cron tick can still deliver it up to this long after the reminder time, never later. */
+export const STAR_JAR_WINDOW_MIN = 60;
+
+export interface StarJarTimes {
+  dayStart?: string | null;
+  dayEnd?: string | null;
+  quietStart: number;
+  quietEnd: number;
+}
+
+/**
+ * Minutes after local midnight when the Star Jar reminder goes out: STAR_JAR_REMINDER_HOUR, unless the user's
+ * evening ends earlier. The evening end is the day end when set, otherwise the start of quiet hours. If that end
+ * is on the same day and earlier than reminder time + STAR_JAR_LEAD_MIN, the reminder moves to STAR_JAR_LEAD_MIN
+ * before the end (never before the day start). A day end after midnight does not move it.
+ */
+export function starJarMinutes(o: StarJarTimes): number {
+  const target = STAR_JAR_REMINDER_HOUR * 60;
+  const dayEnd = toMinutes(o.dayEnd);
+  const end = dayEnd !== null ? dayEnd : o.quietStart !== o.quietEnd ? o.quietStart * 60 : null;
+  const start = dayEnd !== null ? toMinutes(o.dayStart) ?? 0 : o.quietStart !== o.quietEnd ? o.quietEnd * 60 : 0;
+  if (end === null || end <= start) return target; // no evening end, or it is after midnight
+  if (end >= target + STAR_JAR_LEAD_MIN) return target;
+  return Math.max(start, end - STAR_JAR_LEAD_MIN);
+}
+
+/** 'HH:MM' label for the Me screen, e.g. 8:00 PM. */
+export function formatClock(min: number): string {
+  const h = Math.floor(min / 60) % 24;
+  const m = min % 60;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/** Today's Star Jar row: done only if it was finished today; a row from an earlier day counts as not done. */
+function starJarDue(rows: ReminderRow[], date: string): ReminderRow | null {
+  const r = rows.find((x) => x.card_id === STAR_JAR_CARD);
+  if (!r || !r.bell_on) return null;
+  if (r.done && r.for_date === date) return null;
+  return r;
 }
 
 export interface Notice {
@@ -86,6 +137,8 @@ export interface PushOpts {
   lastMorning?: string | null;
   /** local 'YYYY-MM-DDTHH' of the last hourly push */
   lastHourly?: string | null;
+  /** local date the Star Jar evening reminder was last sent */
+  lastStarJar?: string | null;
   /** when the most recent card was completed (ISO). null = nothing pending */
   lastCompletedAt?: string | null;
   /** true = the 5-minute follow-up for lastCompletedAt was already sent, or there is nothing to send */
@@ -94,6 +147,7 @@ export interface PushOpts {
 
 export type Plan =
   | { kind: 'morning'; notice: Notice; claim: { last_morning: string } }
+  | { kind: 'starjar'; notice: Notice; claim: { last_starjar: string } }
   | { kind: 'followup'; notice: Notice; claim: { follow_up_sent: true } }
   | { kind: 'hourly'; notice: Notice; claim: { last_hourly: string } };
 
@@ -120,6 +174,8 @@ function cardNotice(cur: ReminderRow): Notice {
 /**
  * What (if anything) to send to one device at this moment. At most one plan per call.
  * Morning: once per local day, from the day-start time until MORNING_WINDOW_MIN later.
+ * Star Jar: once per local day at STAR_JAR_REMINDER_HOUR (or earlier when the day ends earlier, see starJarMinutes),
+ *           only if the Star Jar is not done today. It never comes up in the follow-up or hourly reminders.
  * Follow-up: one push, 5 minutes after a card was finished, naming the current (next) card if it is still not done.
  *            While that 5-minute wait is pending, the hourly reminder is held back.
  * Hourly: on the hour (first HOURLY_SLOT_MIN minutes), after the follow-up has gone out (or none is pending),
@@ -135,6 +191,14 @@ export function planPush(rows: ReminderRow[], at: Date, o: PushOpts): Plan | nul
 
   if (start !== null && now >= start && now < start + MORNING_WINDOW_MIN && o.lastMorning !== local.date) {
     return { kind: 'morning', notice: { title: MORNING_TITLE, body: MORNING_BODY, card_id: 'morning' }, claim: { last_morning: local.date } };
+  }
+
+  // Star Jar: once per local day at its evening time (in the user's own zone), only if not done today with its bell on.
+  const jarAt = starJarMinutes({ dayStart: o.dayStart, dayEnd: o.dayEnd, quietStart: o.quietStart, quietEnd: o.quietEnd });
+  const jarClose = end !== null && end > jarAt ? Math.min(jarAt + STAR_JAR_WINDOW_MIN, end) : jarAt + STAR_JAR_WINDOW_MIN;
+  if (now >= jarAt && now < jarClose && o.lastStarJar !== local.date) {
+    const jar = starJarDue(rows, local.date);
+    if (jar) return { kind: 'starjar', notice: cardNotice(jar), claim: { last_starjar: local.date } };
   }
 
   const pendingFollowUp = o.followUpSent === false && !!o.lastCompletedAt;

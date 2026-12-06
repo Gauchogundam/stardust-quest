@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOLLOW_UP_MIN, MORNING_BODY, MORNING_TITLE, buildNotice, currentReminder, inQuietHours, localTime, planPush, toMinutes, type ReminderRow } from '../../supabase/functions/_shared/select';
+import { FOLLOW_UP_MIN, MORNING_BODY, MORNING_TITLE, STAR_JAR_REMINDER_HOUR, buildNotice, currentReminder, formatClock, inQuietHours, localTime, planPush, starJarMinutes, toMinutes, type ReminderRow } from '../../supabase/functions/_shared/select';
 
 const D = '2026-12-02';
 const mk = (id: string, pos: number, o: Partial<ReminderRow> = {}): ReminderRow => ({ card_id: id, title: id.toUpperCase(), bell_on: true, done: false, position: pos, for_date: D, ...o });
@@ -196,5 +196,103 @@ describe('5-minute follow-up after a finished card', () => {
     expect(planPush(after, at('22:07'), { ...o, lastCompletedAt: at('22:02').toISOString() })).toBeNull();
     const morningTick = planPush([mk('meditate', 0)], at('08:00'), { ...opts, dayStart: '08:00', dayEnd: '22:00', lastMorning: null, lastCompletedAt: '2026-12-02T13:55:00.000Z', followUpSent: false });
     expect(morningTick?.kind).toBe('morning');
+  });
+});
+
+describe('Star Jar evening reminder (8 PM in the user\'s own zone)', () => {
+  const day = [mk('meditate', 0), mk('momentum', 1), mk('elixir', 2), mk('movement', 3), mk('transformation', 4), mk('spell', 5), mk('starjar', 6, { title: 'Star Jar' })];
+  const doneAllBut = (keep: string[]) => day.map((r) => (keep.includes(r.card_id) ? r : { ...r, done: true }));
+  const reg = (hhmm: string, date = '2026-12-02') => new Date(`${date}T${hhmm}:00-06:00`); // America/Regina, no DST
+  const o = { ...opts, dayStart: '08:00', dayEnd: '22:00', lastMorning: D, lastHourly: null, lastStarJar: null };
+
+  it('is a configurable constant set to 20', () => {
+    expect(STAR_JAR_REMINDER_HOUR).toBe(20);
+    expect(starJarMinutes({ dayStart: '08:00', dayEnd: '22:00', quietStart: 22, quietEnd: 8 })).toBe(20 * 60);
+    expect(formatClock(20 * 60)).toBe('8:00 PM');
+    expect(formatClock(19 * 60 + 30)).toBe('7:30 PM');
+    expect(formatClock(0)).toBe('12:00 AM');
+  });
+
+  it('never comes up in the daytime hourly reminders, even when it is the only card left', () => {
+    expect(currentReminder(doneAllBut(['starjar']), { hour: 12, minute: 0, date: D })).toBeNull();
+    for (const h of ['09:00', '12:00', '15:00', '19:00']) expect(planPush(doneAllBut(['starjar']), reg(h), o)).toBeNull();
+  });
+
+  it('is not named by the 5-minute follow-up after the last daytime card', () => {
+    const rows = doneAllBut(['starjar']);
+    const p = planPush(rows, reg('15:06'), { ...o, lastCompletedAt: reg('15:00').toISOString(), followUpSent: false });
+    expect(p).toBeNull();
+  });
+
+  it('doing the Star Jar early does not hide the other cards from the daytime reminders', () => {
+    const rows = day.map((r) => (r.card_id === 'starjar' ? { ...r, done: true } : r));
+    expect(planPush(rows, reg('10:00'), o)?.notice.body).toBe('Time for: MEDITATE');
+  });
+
+  it('fires once at 20:00 local time with Time for: Star Jar, and a late tick still delivers within the hour', () => {
+    const p = planPush(day, reg('20:00'), o);
+    expect(p).toEqual({ kind: 'starjar', notice: { title: 'Stardust Quest', body: 'Time for: Star Jar', card_id: 'starjar' }, claim: { last_starjar: D } });
+    expect(planPush(day, reg('19:55'), o)?.kind).not.toBe('starjar');
+    expect(planPush(day, reg('20:35'), o)?.kind).toBe('starjar');
+    expect(planPush(day, reg('21:00'), o)?.kind).not.toBe('starjar');
+  });
+
+  it('only one per day: once claimed, nothing more until tomorrow', () => {
+    for (const h of ['20:00', '20:05', '20:30']) expect(planPush(day, reg(h), { ...o, lastStarJar: D })?.kind).not.toBe('starjar');
+    expect(planPush(day, reg('20:00', '2026-12-03'), { ...o, lastStarJar: D, lastMorning: '2026-12-03' })?.claim).toEqual({ last_starjar: '2026-12-03' });
+  });
+
+  it('sends nothing when the Star Jar is already done today, or its bell is off', () => {
+    const done = day.map((r) => (r.card_id === 'starjar' ? { ...r, done: true } : r));
+    expect(planPush(done, reg('20:00'), o)?.kind).not.toBe('starjar');
+    const off = day.map((r) => (r.card_id === 'starjar' ? { ...r, bell_on: false } : r));
+    expect(planPush(off, reg('20:00'), o)?.kind).not.toBe('starjar');
+  });
+
+  it('a Star Jar done yesterday does not count for today', () => {
+    const rows = day.map((r) => (r.card_id === 'starjar' ? { ...r, done: true, for_date: '2026-12-01' } : r));
+    expect(planPush(rows, reg('20:00'), o)?.kind).toBe('starjar');
+  });
+
+  it("uses each user's own zone: 8 PM in Tokyo and 8 PM in New York are different instants", () => {
+    const tokyo = { ...o, tz: 'Asia/Tokyo' };
+    const ny = { ...o, tz: 'America/New_York' };
+    const tokyo8 = new Date('2026-12-02T20:00:00+09:00');
+    const ny8 = new Date('2026-12-02T20:00:00-05:00');
+    expect(planPush(day, tokyo8, tokyo)?.kind).toBe('starjar');
+    expect(planPush(day, tokyo8, ny)?.kind).not.toBe('starjar');
+    expect(planPush(day, ny8, ny)?.kind).toBe('starjar');
+  });
+
+  it('day end earlier than 20:00: comes 30 minutes before the day end, and never after it', () => {
+    expect(starJarMinutes({ dayStart: '07:00', dayEnd: '19:00', quietStart: 19, quietEnd: 7 })).toBe(18 * 60 + 30);
+    const early = { ...o, dayStart: '07:00', dayEnd: '19:00', quietStart: 19, quietEnd: 7 };
+    expect(planPush(day, reg('18:30'), early)?.kind).toBe('starjar');
+    expect(planPush(day, reg('18:55'), early)?.kind).toBe('starjar');
+    expect(planPush(day, reg('19:00'), early)).toBeNull();
+    expect(planPush(day, reg('20:00'), early)).toBeNull();
+  });
+
+  it('day end at or just after 20:00 still leaves 30 minutes; a later or after-midnight end keeps 8 PM', () => {
+    expect(starJarMinutes({ dayStart: '08:00', dayEnd: '20:00', quietStart: 20, quietEnd: 8 })).toBe(19 * 60 + 30);
+    expect(starJarMinutes({ dayStart: '08:00', dayEnd: '20:15', quietStart: 20, quietEnd: 8 })).toBe(19 * 60 + 45);
+    expect(starJarMinutes({ dayStart: '08:00', dayEnd: '20:30', quietStart: 20, quietEnd: 8 })).toBe(20 * 60);
+    expect(starJarMinutes({ dayStart: '10:00', dayEnd: '01:00', quietStart: 1, quietEnd: 10 })).toBe(20 * 60);
+  });
+
+  it('no day set: follows quiet hours the same way (default 22 to 8 keeps 8 PM)', () => {
+    expect(starJarMinutes({ quietStart: 22, quietEnd: 8 })).toBe(20 * 60);
+    expect(starJarMinutes({ quietStart: 19, quietEnd: 7 })).toBe(18 * 60 + 30);
+    expect(starJarMinutes({ quietStart: 0, quietEnd: 0 })).toBe(20 * 60);
+    const plain = { ...opts, lastStarJar: null };
+    expect(planPush(day, reg('20:00'), plain)?.kind).toBe('starjar');
+  });
+
+  it('master switch off sends nothing', () => {
+    expect(planPush(day, reg('20:00'), { ...o, enabled: false })).toBeNull();
+  });
+
+  it('other step reminders are unchanged: the 21:00 hourly still names the current daytime card', () => {
+    expect(planPush(day, reg('21:00'), { ...o, lastStarJar: D })?.notice.body).toBe('Time for: MEDITATE');
   });
 });

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { todaysCards } from '../notify/cards';
 import { DEFAULT_DAY_END, DEFAULT_DAY_START, hourLabel, loadPrefs, savePrefs, type NotifyPrefs } from '../notify/prefs';
 import { enablePush, isInstalled, permission, registerWorker, syncAll } from '../notify/sync';
+import { starJarMoved, starJarReminderLabel } from '../notify/starJar';
 import { useGame, todayDate } from './store';
 import { useNav } from './nav';
 
@@ -127,6 +128,10 @@ export function ReminderSettings() {
     <section className="card">
       <h2>🔔 Reminders</h2>
       <p className="muted small">One reminder an hour for your current card (the first one not done yet with its bell on). Tap the bell on a card to switch it off or on.</p>
+      <p className="small star-jar-time" data-tester="star-jar-reminder">
+        <strong>Star Jar reminder: {starJarReminderLabel(prefs)}</strong>
+        <em className="muted"> {starJarMoved(prefs) && !prefs.bellsOff.includes('starjar') ? 'Your evening ends early, so it comes 30 minutes before your day end (or quiet hours). ' : ''}Once in the evening, your phone's time, and only if the Star Jar isn't done yet.</em>
+      </p>
       {perm === 'unsupported' && <p className="muted small">This browser can't show reminders. Try Chrome on your phone.</p>}
       {perm === 'denied' && <p className="muted small">Notifications are blocked. In Chrome, tap the lock icon by the address, then Permissions, then allow Notifications.</p>}
       {perm === 'default' && <button className="btn primary" onClick={() => void turnOn()}>Turn on reminders</button>}
