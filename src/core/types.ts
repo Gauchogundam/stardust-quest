@@ -192,6 +192,8 @@ export interface GameState {
     offeredOn: string;
   };
   // dates[i] = the day (YYYY-MM-DD) line i was unlocked, or '' when an older save did not record it
+  /** local date (YYYY-MM-DD) the morning sunrise scene last played; missing = not yet today */
+  sunriseOn?: string;
   nextId: number;
 }
 

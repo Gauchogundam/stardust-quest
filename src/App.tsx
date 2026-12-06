@@ -11,6 +11,7 @@ import { Onboarding } from './ui/Onboarding';
 import { SpellSwap } from './ui/SpellSwap';
 import { StoryPopup, VisitSheet } from './ui/Visit';
 import { ChoicePopup } from './ui/Choice';
+import { SunriseScene } from './ui/Sunrise';
 import { PersonaFlow } from './ui/PersonaFlow';
 import { Backdrop } from './ui/common';
 import { useGame } from './ui/store';
@@ -72,6 +73,7 @@ export default function App() {
       <Sparkles />
       <StoryPopup />
       <ChoicePopup />
+      <SunriseScene />
     </div>
   );
 }

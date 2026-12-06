@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CHEST_REWARDS, formatSunTime, joulesForLevel, pieceById, unopenedChests, updateSettings, type ThemeOverride } from '../core';
 import { requestBrowserLocation } from './geo';
 import { BackupCard } from './BackupCard';
+import { REPLAY_SUNRISE_EVENT } from './Sunrise';
 import { skins } from '../skins';
 import { Gauge, SampleTag, Segmented } from './common';
 import { useGame } from './store';
@@ -105,6 +106,8 @@ export function Me({ openEnd }: { openEnd: () => void }) {
         <div className="setting-actions">
           <button className="btn" onClick={forceNewDay}>{L.settingNewDay}</button>
           <p className="muted small">{L.settingNewDayHelp}</p>
+          <button className="btn" data-tester="replay-sunrise" onClick={() => window.dispatchEvent(new Event(REPLAY_SUNRISE_EVENT))}>{L.settingReplaySunrise}</button>
+          <p className="muted small">{L.settingReplaySunriseHelp}</p>
           <button className={`btn ${confirmRewind ? 'armed' : ''}`} data-tester="rewind-story" onClick={() => (confirmRewind ? (rewindStoryTester(), setConfirmRewind(false)) : setConfirmRewind(true))}>
             {confirmRewind ? L.settingRewindStoryConfirm : L.settingRewindStory}
           </button>

@@ -13,6 +13,7 @@ export * from './story';
 export * from './wardrobe';
 
 export * from './nightSky';
+export * from './sunrise';
 export * from "./sun";
 export * from "./geo";
 export * from "./branches";

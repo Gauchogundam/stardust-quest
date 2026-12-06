@@ -193,3 +193,18 @@ describe('LocalStorageAdapter', () => {
     expect(log.scenes[1].scene.title).toBe('The record shop on Elm Street');
   });
 });
+
+describe('morning sunrise and saves', () => {
+  it('an older save without a sunrise date plays it once today, and the date is kept after that', async () => {
+    const { markSunrise, sunriseDue } = await import('../core');
+    const today = '2026-12-06';
+    const old = createInitialState(today);
+    delete (old as { sunriseOn?: string }).sunriseOn;
+    const a = new LocalStorageAdapter('k');
+    await a.save(old);
+    const loaded = (await a.load())!;
+    expect(sunriseDue(loaded, today)).toBe(true);
+    await a.save(markSunrise(loaded, today));
+    expect(sunriseDue((await a.load())!, today)).toBe(false);
+  });
+});

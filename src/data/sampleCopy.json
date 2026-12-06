@@ -110,6 +110,7 @@
   "labels": {
     "tagline": { "text": "A daily quest to feel good.", "sample": true },
     "lockedDetail": { "text": "This tool is locked. It unlocks from a Mystery tool reward in a chest.", "sample": true },
-    "wandHint": { "text": "Your wand charges while the timer runs. A fully charged wand gives 2x joules for everything today.", "sample": true }
+    "wandHint": { "text": "Your wand charges while the timer runs. A fully charged wand gives 2x joules for everything today.", "sample": true },
+    "morningLine": { "text": "A new day. Your quests are waiting.", "sample": true }
   }
 }

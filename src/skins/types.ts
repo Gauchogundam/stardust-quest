@@ -206,6 +206,11 @@ export interface Labels {
   eodEmptyDay: string;
   eodStarMemory: string;
   eodNightContinue: string;
+  /** morning sunrise scene */
+  morningLine: string;
+  morningSkip: string;
+  settingReplaySunrise: string;
+  settingReplaySunriseHelp: string;
   // me
   meTitle: string;
   totalJoules: string;

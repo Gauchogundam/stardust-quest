@@ -1,7 +1,7 @@
 // Juicy feedback: a chime made live with Web Audio (no recordings, no AI audio), a short buzz
 // (navigator.vibrate; quietly does nothing where unsupported, e.g. iOS), sparkles and a bar burst.
 import { useEffect, useRef, useState } from 'react';
-import { FEEDBACK, NIGHT_TONE, feedbackBetween, type FeedbackKind, type GameState } from '../core';
+import { FEEDBACK, MORNING_TONE, NIGHT_TONE, feedbackBetween, type FeedbackKind, type GameState } from '../core';
 
 let ctx: AudioContext | null = null;
 
@@ -69,6 +69,29 @@ export function playNightTone(muted: boolean) {
     osc.frequency.value = n.f;
     g.gain.setValueAtTime(0.0001, t0 + n.at);
     g.gain.exponentialRampToValueAtTime(0.7, t0 + n.at + 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.at + n.len);
+    osc.connect(g).connect(master);
+    osc.start(t0 + n.at);
+    osc.stop(t0 + n.at + n.len + 0.05);
+  }
+}
+
+/** Soft rising morning chime for the sunrise scene. Mute silences it; no buzz, no sparkles. */
+export function playMorningTone(muted: boolean) {
+  if (muted) return;
+  const ac = audio();
+  if (!ac || ac.state !== 'running') return; // before any tap the browser keeps audio asleep; stay silent rather than queue it
+  const t0 = ac.currentTime + 0.04;
+  const master = ac.createGain();
+  master.gain.value = MORNING_TONE.gain;
+  master.connect(ac.destination);
+  for (const n of MORNING_TONE.notes) {
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = n.f;
+    g.gain.setValueAtTime(0.0001, t0 + n.at);
+    g.gain.exponentialRampToValueAtTime(0.6, t0 + n.at + 0.25);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.at + n.len);
     osc.connect(g).connect(master);
     osc.start(t0 + n.at);
