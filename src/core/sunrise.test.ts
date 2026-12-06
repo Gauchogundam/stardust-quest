@@ -10,11 +10,29 @@ const D1 = '2026-12-06';
 const D2 = '2026-12-07';
 
 describe('morning sunrise scene', () => {
-  it('lasts about 3 to 5 seconds with motion, shorter as a simple fade', () => {
-    expect(SUNRISE_MS).toBeGreaterThanOrEqual(3000);
-    expect(SUNRISE_MS).toBeLessThanOrEqual(5000);
-    expect(SUNRISE_REDUCED_MS).toBeLessThan(SUNRISE_MS);
+  it('lasts about 7 seconds with motion and about 3.5 seconds as a simple fade', () => {
+    expect(SUNRISE_MS).toBe(7000);
+    expect(SUNRISE_REDUCED_MS).toBe(3500);
     expect(SUNRISE_FADE_MS).toBeLessThan(SUNRISE_REDUCED_MS);
+  });
+
+  it('every phase is stretched 1.5x and the line holds on screen for at least 3 seconds before the fade', () => {
+    const css = readFileSync('src/ui/app.css', 'utf8');
+    const block = css.slice(css.indexOf('/* ---------- morning sunrise scene'), css.indexOf('@keyframes sr-fade-in'));
+    const anim = (sel: string) => {
+      const m = block.match(new RegExp(sel.replace(/[.]/g, '\\.') + '\\s*\\{[^}]*animation:\\s*[\\w-]+\\s+([\\d.]+)s[^;]*?\\s([\\d.]+)s\\s+both'));
+      return m ? { len: Number(m[1]) * 1000, delay: Number(m[2]) * 1000 } : null;
+    };
+    const line = anim('.sr-line')!;
+    expect(line).toEqual({ len: 1650, delay: 1650 });
+    expect(anim('.sr-night')).toEqual({ len: 3300, delay: 300 });
+    expect(anim('.sr-day')).toEqual({ len: 2700, delay: 2700 });
+    // the last phase finishes before the fade starts
+    for (const sel of ['.sr-night', '.sr-day', '.sr-warm', '.sr-glow', '.sr-line']) {
+      const a = anim(sel)!;
+      expect(a.len + a.delay).toBeLessThanOrEqual(SUNRISE_MS - SUNRISE_FADE_MS);
+    }
+    expect(SUNRISE_MS - SUNRISE_FADE_MS - (line.len + line.delay)).toBeGreaterThanOrEqual(3000);
   });
 
   it('plays once per local date: due on a save that never saw it, not after it is marked', () => {

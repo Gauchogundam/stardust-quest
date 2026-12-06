@@ -2,12 +2,12 @@
 // The art is CSS/SVG in the UI (no image files, no AI art). The line lives in sampleCopy.json for Katja.
 import type { GameState } from './types';
 
-/** Full scene length with motion, then a short fade out. */
-export const SUNRISE_MS = 4200;
+/** Full scene length with motion (every phase 1.5x the first 4.2s version, plus a longer hold on the line), then a short fade out. */
+export const SUNRISE_MS = 7000;
 /** Reduced motion: a simple fade in, hold, fade out. */
-export const SUNRISE_REDUCED_MS = 2400;
+export const SUNRISE_REDUCED_MS = 3500;
 /** Fade out at the end (included in the lengths above). */
-export const SUNRISE_FADE_MS = 450;
+export const SUNRISE_FADE_MS = 600;
 
 /** A soft rising three-note morning chime (synthesized, mute-aware in the UI). */
 export const MORNING_TONE: { notes: { f: number; at: number; len: number }[]; gain: number } = {

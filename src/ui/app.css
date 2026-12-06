@@ -532,29 +532,29 @@ p { margin: 6px 0; }
   touch-action: manipulation;
   animation: sr-fade-in 0.35s ease-out both;
 }
-.sunrise.leaving { animation: sr-fade-out 0.45s ease-in both; }
+.sunrise.leaving { animation: sr-fade-out 0.6s ease-in both; }
 .sr-layer { position: absolute; inset: 0; pointer-events: none; }
 .sr-dawn { background: linear-gradient(180deg, #23305d 0%, #6b4a86 34%, #d46f86 62%, #f6a55c 86%, #ffcf7d 100%); }
 .sr-night {
   background: radial-gradient(ellipse at 50% -10%, #1b3658 0%, transparent 62%), linear-gradient(#0c1b32, #070f1e);
-  animation: sr-out 2.2s ease-in-out 0.2s both;
+  animation: sr-out 3.3s ease-in-out 0.3s both;
 }
 .sr-day {
   background: linear-gradient(180deg, #7fb8e3 0%, #b9d9ee 38%, #ffe2b0 74%, #ffd08a 100%);
   opacity: 0;
-  animation: sr-in 1.8s ease-in-out 1.8s both;
+  animation: sr-in 2.7s ease-in-out 2.7s both;
 }
 .sr-warm {
   background: radial-gradient(circle at 50% 70%, rgba(255, 196, 112, 0.7) 0%, rgba(255, 170, 90, 0.28) 34%, transparent 66%);
   opacity: 0;
   mix-blend-mode: screen;
-  animation: sr-in 2.4s ease-out 1.3s both;
+  animation: sr-in 3.6s ease-out 1.95s both;
 }
 .sr-stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sr-star {
   fill: #f7e7b0;
   opacity: 0.9;
-  animation: sr-star-away 1.7s ease-in var(--d, 0.2s) both;
+  animation: sr-star-away 2.55s ease-in var(--d, 0.3s) both;
 }
 .sr-sun-wrap {
   position: absolute;
@@ -563,7 +563,7 @@ p { margin: 6px 0; }
   width: 0;
   height: 0;
   pointer-events: none;
-  animation: sr-rise 2.9s cubic-bezier(0.22, 0.7, 0.3, 1) 0.35s both;
+  animation: sr-rise 4.35s cubic-bezier(0.22, 0.7, 0.3, 1) 0.525s both;
 }
 .sr-sun {
   position: absolute;
@@ -583,11 +583,11 @@ p { margin: 6px 0; }
   top: -210px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 214, 140, 0.65) 0%, rgba(255, 180, 100, 0.25) 40%, transparent 70%);
-  animation: sr-glow 3.2s ease-out 0.6s both;
+  animation: sr-glow 4.8s ease-out 0.9s both;
 }
 .sr-hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 26%; pointer-events: none; }
-.sr-hill.back { fill: #141b3c; animation: sr-hill-back 3s ease-in-out 0.6s both; }
-.sr-hill.front { fill: #0b1124; animation: sr-hill-front 3s ease-in-out 0.6s both; }
+.sr-hill.back { fill: #141b3c; animation: sr-hill-back 4.5s ease-in-out 0.9s both; }
+.sr-hill.front { fill: #0b1124; animation: sr-hill-front 4.5s ease-in-out 0.9s both; }
 .sr-copy {
   position: absolute;
   left: 0;
@@ -610,7 +610,7 @@ p { margin: 6px 0; }
   text-wrap: balance;
   text-shadow: 0 1px 12px rgba(70, 35, 20, 0.45), 0 0 2px rgba(70, 35, 20, 0.35);
   opacity: 0;
-  animation: night-line-in 1.1s ease-out 1.1s both;
+  animation: night-line-in 1.65s ease-out 1.65s both;
 }
 .sr-skip {
   position: absolute;
@@ -645,8 +645,8 @@ p { margin: 6px 0; }
 @keyframes sr-hill-front { from { fill: #0b1124; } to { fill: #8c5b4a; } }
 @media (prefers-reduced-motion: reduce) {
   /* A simple fade: the finished morning picture fades in, holds, and fades out. Nothing moves. */
-  .sunrise { animation: sr-fade-in 0.5s ease-out both; }
-  .sunrise.leaving { animation: sr-fade-out 0.45s ease-in both; }
+  .sunrise { animation: sr-fade-in 0.7s ease-out both; }
+  .sunrise.leaving { animation: sr-fade-out 0.6s ease-in both; }
   .sr-night, .sr-day, .sr-warm, .sr-star, .sr-sun-wrap, .sr-glow, .sr-hill.back, .sr-hill.front, .sr-line { animation: none; }
   .sr-night, .sr-star { opacity: 0; }
   .sr-day, .sr-warm, .sr-glow, .sr-line { opacity: 1; }

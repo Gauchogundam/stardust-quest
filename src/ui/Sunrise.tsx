@@ -101,7 +101,7 @@ export function SunriseScene() {
       <div className="sr-layer sr-day" aria-hidden />
       <svg className="sr-stars" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden>
         {NIGHT_STARS.map((st, i) => (
-          <circle key={i} className="sr-star" cx={st.x} cy={st.y} r={st.r * 0.28} style={{ ['--d' as string]: `${(0.1 + (i % 6) * 0.14).toFixed(2)}s` }} />
+          <circle key={i} className="sr-star" cx={st.x} cy={st.y} r={st.r * 0.28} style={{ ['--d' as string]: `${(0.15 + (i % 6) * 0.21).toFixed(2)}s` }} />
         ))}
       </svg>
       <div className="sr-sun-wrap" aria-hidden>
