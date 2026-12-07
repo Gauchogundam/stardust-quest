@@ -1,6 +1,6 @@
 // Small storage interface. v1 = localStorage. To move to Supabase later, write another
 // class that implements StorageAdapter and pass it to <GameProvider storage={...}>.
-import { STARTING_PIECES, coerceThemeOverride, normaliseDetails, createInitialState, defaultSettings, migrateStory, planMirrorDay, planSpellDay, problemById, repairStory, type GameState } from '../core';
+import { STARTING_PIECES, coerceThemeOverride, normaliseDetails, normalisePlans, createInitialState, defaultSettings, migrateStory, planMirrorDay, planSpellDay, problemById, repairStory, type GameState } from '../core';
 
 export interface StorageAdapter {
   load(): Promise<GameState | null>;
@@ -79,6 +79,8 @@ export class LocalStorageAdapter implements StorageAdapter {
         mirror: { completedDays: Math.max(0, Number(data.mirror?.completedDays) || 0) },
         // Older saves had a scene chapter; convert it to a line index (previous scenes fully read, plus today's old visible lines).
         story,
+        // side quests added to a day (new): older saves start with none; accepted visit quests keep their state and get the new buttons
+        plannedQuests: normalisePlans(data.plannedQuests),
         // Older saves had no wardrobe: start pieces are always owned, chest finds and saved looks are kept.
         wardrobe: {
           owned: [...new Set([...STARTING_PIECES, ...(Array.isArray(data.wardrobe?.owned) ? data.wardrobe.owned : [])])],

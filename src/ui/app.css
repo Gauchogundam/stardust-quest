@@ -707,3 +707,9 @@ p { margin: 6px 0; }
 .backup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 /* Choice popup sits low so both buttons are under the thumb */
 .choice-scrim { place-items: end center; padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px) + 16px); }
+
+/* side quests: Add to today / Add to tomorrow, then their status */
+.side-plan-buttons { margin-top: 10px; }
+.side-plan-buttons .choice-btn:disabled { opacity: 0.45; }
+.side-plan-status { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.side-quest-row .step-name { white-space: normal; line-height: 1.3; }

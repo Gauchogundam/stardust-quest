@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   CHARACTERS, SIDE_QUEST_JOULES, clearStoryPopup, hasMoreStory, linesReadInScene, markVisitSeen, setSideQuest, storyRanOut, todayScene, visitOpen,
-  beatAt, choiceDue, fillTool, type StoryCharacter,
+  beatAt, choiceDue, fillTool, activePlan, addSideQuest, removeSideQuest, todayOf, type StoryCharacter,
 } from '../core';
+import { SideQuestPlanButtons } from './SideQuestPlan';
 import { loadPrefs, PREFS_EVENT } from '../notify/prefs';
 import { Backdrop, SampleTag } from './common';
 import { useGame } from './store';
@@ -91,6 +92,8 @@ export function VisitSheet({ onClose }: { onClose: () => void }) {
   const read = linesReadInScene(s, scene.id);
   const more = hasMoreStory(s) && !storyRanOut(s);
   const quest = s.day.visit.sideQuest;
+  const questRef = `scene:${scene.id}`;
+  const plan = activePlan(s, questRef);
   const tid = s.day.spellToolIds[0];
   useEffect(() => { apply(markVisitSeen); }, [apply]);
   return (
@@ -129,19 +132,23 @@ export function VisitSheet({ onClose }: { onClose: () => void }) {
           <div className="card side-quest">
             <h2>🗺️ Optional side quest</h2>
             <p>{scene.sideQuest}</p>
-            {quest === 'none' && (
+            {!plan && quest === 'none' && (
               <div className="row gap">
                 <button className="btn primary" disabled={s.day.ended} onClick={() => apply((x) => setSideQuest(x, 'accepted'))}>Accept</button>
                 <span className="small muted">No pressure, skipping it is fine.</span>
               </div>
             )}
-            {quest === 'accepted' && (
-              <div className="row gap">
-                <button className="btn primary" disabled={s.day.ended} onClick={() => apply((x) => setSideQuest(x, 'done'))}>✓ I did it</button>
-                <button className="link small" disabled={s.day.ended} onClick={() => apply((x) => setSideQuest(x, 'none'))}>Not today</button>
-              </div>
+            {(plan || quest === 'accepted') && (
+              <SideQuestPlanButtons
+                plan={plan}
+                today={todayOf(s)}
+                dayEnded={s.day.ended}
+                doneNote={`+${SIDE_QUEST_JOULES} joules`}
+                onAdd={(when) => apply((x) => addSideQuest(x, { source: 'visit', ref: questRef, text: scene.sideQuest ?? '', sample: !!scene.sample }, when))}
+                onRemove={() => plan && apply((x) => removeSideQuest(x, plan.id))}
+              />
             )}
-            {quest === 'done' && (
+            {!plan && quest === 'done' && (
               <div className="row gap">
                 <strong className="good">✓ Side quest done, +{SIDE_QUEST_JOULES} joules</strong>
                 {!s.day.ended && <button className="link small" onClick={() => apply((x) => setSideQuest(x, 'accepted'))}>Undo</button>}

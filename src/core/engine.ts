@@ -35,6 +35,7 @@ import { pickSuggestion, spellSwapOptions } from './spell';
 import { STARTING_PIECES, letterForIndex, nextChestPiece } from './content';
 import { SIDE_QUEST_JOULES, applyStoryProgress, newStory, todayScene } from './story';
 import { outfitBonus, outfitChosen } from './wardrobe';
+import { prunePlans, visitQuestsDoneToday } from './sideQuestPlan';
 
 export type Rng = () => number;
 
@@ -84,6 +85,7 @@ export function createInitialState(todayDate: string): GameState {
     mirror: { completedDays: 0 },
     wardrobe: { owned: [...STARTING_PIECES], looks: [], looksOnly: false },
     story: newStory(),
+    plannedQuests: [],
     nextId: 1,
   }));
 }
@@ -107,6 +109,7 @@ export function rollover(s: GameState, todayDate: string, force = false, actions
   const dayCount = next.dayCount + 1;
   const key = force ? `${todayDate}~${dayCount}` : todayDate;
   next = { ...next, dayCount, day: { ...newDay(key), storyAtStart: next.story.line } };
+  next = prunePlans(next, force && datePart(s.day.dayKey) === todayDate);
   return planSpellDay(planMirrorDay(next, actions), prevSpell);
 }
 
@@ -389,7 +392,8 @@ export function dayJoules(s: GameState): { base: number; multiplier: number; tot
   let base = 0;
   for (const id of STEP_IDS) if (s.day.steps[id].status === 'done') base += stepBaseJoules(s, id);
   base += s.day.toolsDone.length * TOOL_JOULES;
-  if (s.day.visit.sideQuest === 'done') base += SIDE_QUEST_JOULES;
+  if (s.day.visit.sideQuest === 'done') base += SIDE_QUEST_JOULES; // older saves: the old "I did it"
+  base += visitQuestsDoneToday(s) * SIDE_QUEST_JOULES;
   base += outfitBonus(s);
   const multiplier = dayMultiplier(s);
   return { base, multiplier, total: base * multiplier };

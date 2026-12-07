@@ -412,18 +412,33 @@ const daysBetween = (a: string, b: string) => {
   return Math.round((t(b) - t(a)) / 86_400_000);
 };
 
-export interface OpenSideQuest { node: string; pick: 'A' | 'B'; text: string; openedOn: string; daysLeft: number }
+export interface OpenSideQuest {
+  node: string;
+  pick: 'A' | 'B';
+  text: string;
+  openedOn: string;
+  daysLeft: number;
+  /** set once added to a day: the plan id and its date */
+  planId: string | null;
+  plannedFor: string | null;
+}
 
-/** Story side quests still open today (unfinished ones quietly expire after STORY_SIDE_QUEST_DAYS days). */
+/**
+ * Story side quests still open today. Unfinished ones quietly expire after STORY_SIDE_QUEST_DAYS days, except one
+ * added to a day: it stays at least through the day it was added to, then expires quietly if still not done.
+ */
 export function openSideQuests(s: GameState, today = dateOf(s.day.dayKey)): OpenSideQuest[] {
   const out: OpenSideQuest[] = [];
+  const plans = Array.isArray(s.plannedQuests) ? s.plannedQuests : [];
   for (const q of s.story.sideQuests) {
     if (q.doneOn) continue;
     const age = daysBetween(q.openedOn, today);
-    if (age < 0 || age >= STORY_SIDE_QUEST_DAYS) continue;
+    const plan = plans.find((p) => p.source === 'story' && p.ref === `${q.node}:${q.pick}` && p.forDate >= today);
+    const lastDay = Math.max(STORY_SIDE_QUEST_DAYS - 1, plan ? daysBetween(q.openedOn, plan.forDate) : 0);
+    if (age < 0 || age > lastDay) continue;
     const text = nodeById(q.node)?.choices[q.pick === 'A' ? 0 : 1]?.sideQuest;
     if (!text) continue;
-    out.push({ node: q.node, pick: q.pick, text, openedOn: q.openedOn, daysLeft: STORY_SIDE_QUEST_DAYS - age });
+    out.push({ node: q.node, pick: q.pick, text, openedOn: q.openedOn, daysLeft: lastDay - age + 1, planId: plan?.id ?? null, plannedFor: plan?.forDate ?? null });
   }
   return out.sort((a, b) => a.openedOn.localeCompare(b.openedOn));
 }

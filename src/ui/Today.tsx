@@ -1,4 +1,6 @@
-import { STEP_IDS, dayTools, unopenedChests, unopenedEnvelopes, type StepId } from '../core';
+import { SIDE_QUEST_JOULES, STEP_IDS, completeSideQuest, dayTools, sideCardId, todaysPlannedQuests, undoSideQuest, unopenedChests, unopenedEnvelopes, type StepId } from '../core';
+import { SampleTag } from './common';
+import { useToast } from './toast';
 import { SideMeters } from './SideMeters';
 import { useGame } from './store';
 import { Bell, ReminderBanner } from './notify';
@@ -6,7 +8,8 @@ import { VisitCard } from './Visit';
 import { StorySideQuestCards } from './Choice';
 
 export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) => void; openEnd: () => void; openTool: (id: string) => void }) {
-  const { state: s, skin } = useGame();
+  const { state: s, skin, apply } = useGame();
+  const { showUndo } = useToast();
   const L = skin.labels;
   const extras = dayTools(s);
   const waiting = unopenedEnvelopes(s).length + unopenedChests(s).length;
@@ -26,6 +29,33 @@ export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) 
             </span>
           </button>
           <Bell cardId={`tool:${id}`} name={t.name} />
+        </div>
+      </li>
+    );
+  });
+
+  // Side quests added to today: ticked off right here like the other quests (unfinished ones expire quietly at day's end).
+  const sideRows = todaysPlannedQuests(s).map((p) => {
+    const isDone = !!p.doneOn;
+    const tick = () => {
+      if (isDone) { apply((x) => undoSideQuest(x, p.id)); return; }
+      apply((x) => completeSideQuest(x, p.id, new Date().toISOString()));
+      showUndo('side quest', () => apply((x) => undoSideQuest(x, p.id)), { message: 'Side quest done ✓' });
+    };
+    return (
+      <li key={`side-${p.id}`} className={`path-item extra side-quest-row ${isDone ? 'done' : ''}`} data-side-plan={p.id}>
+        <div className="node small" aria-hidden>{isDone ? '✓' : '•'}</div>
+        <div className="card extra-card">
+          <button className="extra-main" disabled={s.day.ended} onClick={tick} aria-label={`Side quest: ${p.text}. ${isDone ? 'Done, tap to undo' : 'Tap when done'}`}>
+            <span className="step-icon" aria-hidden>🗺️</span>
+            <span className="step-text">
+              <span className="step-name">{p.text}</span>
+              <span className="step-sub">
+                Side quest {p.sample && <SampleTag />} · {isDone ? (p.source === 'visit' ? `done, +${SIDE_QUEST_JOULES} joules` : 'done, bonus line unlocked') : 'tap when done'}
+              </span>
+            </span>
+          </button>
+          <Bell cardId={sideCardId(p.id)} name="Side quest" />
         </div>
       </li>
     );
@@ -64,7 +94,7 @@ export function Today({ openStep, openEnd, openTool }: { openStep: (id: StepId) 
                   <Bell cardId={id} name={copy.name} />
                 </div>
               </li>,
-              id === 'spell' ? extraRows : null,
+              id === 'spell' ? [...extraRows, ...sideRows] : null,
             ];
           })}
         </ol>

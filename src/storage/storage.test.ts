@@ -232,3 +232,15 @@ describe('persona details migration', () => {
     expect(p.favourites).toBe('Tea, Glitter');
   });
 });
+
+describe('side quest plans migration', () => {
+  it('an older save with an accepted visit side quest loads with no plans and keeps "accepted" (it gets the new Add buttons)', async () => {
+    const s = createInitialState('2026-12-07');
+    const old = { ...s, day: { ...s.day, visit: { seen: true, sideQuest: 'accepted' } } } as Record<string, unknown>;
+    delete old.plannedQuests;
+    mem.set('k', JSON.stringify(old));
+    const loaded = await new LocalStorageAdapter('k').load();
+    expect(loaded?.plannedQuests).toEqual([]);
+    expect(loaded?.day.visit.sideQuest).toBe('accepted');
+  });
+});

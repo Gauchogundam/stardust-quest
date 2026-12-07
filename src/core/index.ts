@@ -12,6 +12,7 @@ export * from './spell';
 export * from './feedback';
 export * from './content';
 export * from './story';
+export * from './sideQuestPlan';
 export * from './wardrobe';
 
 export * from './nightSky';

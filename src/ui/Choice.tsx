@@ -1,8 +1,9 @@
 // Story choices and story side quests. Big two-button taps (no swipe) that work one-handed.
 // After picking, a 5-second undo toast catches mistaps; then the choice is locked.
 import {
-  CHARACTERS, CHOICE_UNDO_MS, choiceAvailable, currentNode, dismissChoicePrompt, finishStorySideQuest, nodeById, pickChoice, todaySideQuests, undoLastChoice,
+  CHARACTERS, CHOICE_UNDO_MS, activePlan, addSideQuest, choiceAvailable, currentNode, dismissChoicePrompt, nodeById, pickChoice, removeSideQuest, storyRef, todayOf, todaySideQuests, undoLastChoice,
 } from '../core';
+import { SideQuestPlanButtons } from './SideQuestPlan';
 import { SampleTag } from './common';
 import { useGame } from './store';
 import { useToast } from './toast';
@@ -63,14 +64,21 @@ export function StorySideQuestCards() {
     <>
       {quests.map((q) => {
         const sample = !!nodeById(q.node)?.sample;
+        const ref = storyRef(q.node, q.pick);
+        const plan = activePlan(s, ref);
         return (
           <div key={`${q.node}-${q.pick}`} className="card story-side-quest" data-side-quest={`${q.node}-${q.pick}`}>
-            <p className="small story-side-head"><strong>🗺️ Story side quest</strong> {sample && <SampleTag />} <span className="muted">optional · {q.daysLeft === 1 ? 'last day' : `${q.daysLeft} days left`}</span></p>
+            <p className="small story-side-head"><strong>🗺️ Story side quest</strong> {sample && <SampleTag />} {!plan && <span className="muted">optional · {q.daysLeft === 1 ? 'last day' : `${q.daysLeft} days left`}</span>}</p>
             <p>{q.text}</p>
-            <div className="row gap">
-              <button type="button" className="btn primary" onClick={() => apply((x) => finishStorySideQuest(x, q.node, q.pick))}>✓ I did it</button>
-              <span className="small muted">Unlocks a bonus line in the Story tab.</span>
-            </div>
+            <SideQuestPlanButtons
+              plan={plan}
+              today={todayOf(s)}
+              dayEnded={s.day.ended}
+              doneNote="bonus line unlocked"
+              onAdd={(when) => apply((x) => addSideQuest(x, { source: 'story', ref, text: q.text, sample }, when))}
+              onRemove={() => plan && apply((x) => removeSideQuest(x, plan.id))}
+            />
+            {!plan && <p className="small muted">Unlocks a bonus line in the Story tab.</p>}
           </div>
         );
       })}
