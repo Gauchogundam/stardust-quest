@@ -1,0 +1,61 @@
+{
+  "_readme": "SAMPLE suggestion chips for the persona details on Me. Katja: replace the text of any suggestion, add or remove items, keep each field key the same. Every chip here is placeholder wording (\"sample\": true shows a Sample tag under the chips); set it to false once the wording is yours. 'label' and 'hint' are the small words on the card. 'kind' is text (one line), pick (choose up to 'max' chips, you can also type your own) or text-add (tapping adds to what is already written). Nothing here is required.",
+  "fields": {
+    "pronouns": {
+      "label": "Pronouns",
+      "hint": "How you like to be talked about.",
+      "kind": "text",
+      "max": 20,
+      "sample": true,
+      "suggestions": ["she/her", "he/him", "they/them", "she/they", "he/they"]
+    },
+    "becoming": {
+      "label": "Who I want to become",
+      "hint": "One short line, in your own words.",
+      "kind": "text",
+      "max": 80,
+      "sample": true,
+      "suggestions": ["Someone calm and steady", "A person who follows through", "Someone who feels at home in herself", "Brave and a little bit playful"]
+    },
+    "values": {
+      "label": "Values",
+      "hint": "What matters most to you. Pick up to 3.",
+      "kind": "pick",
+      "max": 3,
+      "sample": true,
+      "suggestions": ["Kindness", "Honesty", "Freedom", "Curiosity", "Creativity", "Courage", "Calm", "Growth", "Family", "Fun"]
+    },
+    "strengths": {
+      "label": "Strengths",
+      "hint": "What you are already good at. Pick up to 3.",
+      "kind": "pick",
+      "max": 3,
+      "sample": true,
+      "suggestions": ["Listening", "Making things", "Staying curious", "Showing up", "Making people laugh", "Bouncing back", "Noticing details", "Caring"]
+    },
+    "habit": {
+      "label": "The habit I'm building",
+      "hint": "One small daily thing.",
+      "kind": "text",
+      "max": 60,
+      "sample": true,
+      "suggestions": ["Meditate every morning", "A glass of water first thing", "Ten minutes of stretching", "Writing down three good things"]
+    },
+    "why": {
+      "label": "My why",
+      "hint": "Why this matters to you right now.",
+      "kind": "text",
+      "max": 120,
+      "sample": true,
+      "suggestions": ["So I feel good in my own day", "To stop putting myself last", "To feel proud of who I am", "So I have energy for what I love"]
+    },
+    "favourites": {
+      "label": "Favourite things",
+      "hint": "A few things that make you happy.",
+      "kind": "text-add",
+      "max": 100,
+      "sample": true,
+      "suggestions": ["Mixtapes", "Tea", "Rainy days", "Thrift shops", "Glitter", "Long walks", "Old movies", "Cats"]
+    }
+  }
+}

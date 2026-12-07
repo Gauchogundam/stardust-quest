@@ -4,6 +4,8 @@ export * from './engine';
 export * from './music';
 export * from './theme';
 export * from './persona';
+export * from './personaDetails';
+export * from './character';
 export * from './toolbox';
 export * from './mirror';
 export * from './spell';

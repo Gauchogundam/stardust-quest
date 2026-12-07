@@ -1,0 +1,28 @@
+{
+  "_readme": "How clothing looks on the character. Right now every piece is a simple placeholder shape drawn in code (no art). To use your own art for a piece: put the image (PNG, WebP or SVG) in the public/character/ folder and set its \"image\" below to the file name, for example \"character/windbreaker.png\". Your image is drawn in the piece's slot area on the character (see 'slots' for the box in a 120 wide by 230 tall picture: x, y, width, height), so draw it to that box size or ratio. Leave \"image\" empty to keep the placeholder shape. 'shape' picks the placeholder drawing. The figure itself (head, body) is also a placeholder: set \"figure.image\" to your own full-body picture to replace it.",
+  "figure": { "image": "", "sample": true },
+  "slots": {
+    "top": { "x": 28, "y": 62, "w": 64, "h": 62 },
+    "bottom": { "x": 30, "y": 120, "w": 60, "h": 58 },
+    "shoes": { "x": 24, "y": 182, "w": 72, "h": 30 },
+    "extra": { "x": 24, "y": 4, "w": 72, "h": 60 }
+  },
+  "pieces": {
+    "w-top-tee": { "shape": "tee", "image": "" },
+    "w-top-sweater": { "shape": "sweater", "image": "" },
+    "w-top-windbreaker": { "shape": "jacket", "image": "" },
+    "w-top-denim": { "shape": "jacket", "image": "" },
+    "w-bottom-jeans": { "shape": "pants", "image": "" },
+    "w-bottom-skirt": { "shape": "skirt", "image": "" },
+    "w-bottom-leggings": { "shape": "pants", "image": "" },
+    "w-bottom-velvet": { "shape": "pants", "image": "" },
+    "w-shoes-sneakers": { "shape": "shoes", "image": "" },
+    "w-shoes-boots": { "shape": "boots", "image": "" },
+    "w-shoes-jelly": { "shape": "shoes", "image": "" },
+    "w-shoes-skates": { "shape": "skates", "image": "" },
+    "w-extra-scrunchie": { "shape": "scrunchie", "image": "" },
+    "w-extra-walkman": { "shape": "walkman", "image": "" },
+    "w-extra-hoops": { "shape": "hoops", "image": "" },
+    "w-extra-moth": { "shape": "brooch", "image": "" }
+  }
+}

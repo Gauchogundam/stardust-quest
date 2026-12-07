@@ -1,6 +1,6 @@
 // Small storage interface. v1 = localStorage. To move to Supabase later, write another
 // class that implements StorageAdapter and pass it to <GameProvider storage={...}>.
-import { STARTING_PIECES, coerceThemeOverride, createInitialState, defaultSettings, migrateStory, planMirrorDay, planSpellDay, problemById, repairStory, type GameState } from '../core';
+import { STARTING_PIECES, coerceThemeOverride, normaliseDetails, createInitialState, defaultSettings, migrateStory, planMirrorDay, planSpellDay, problemById, repairStory, type GameState } from '../core';
 
 export interface StorageAdapter {
   load(): Promise<GameState | null>;
@@ -14,6 +14,7 @@ const KEY = 'stardust-quest:v1';
 function migratePersona(p: GameState['persona']): GameState['persona'] {
   const prob = problemById(p.problemId);
   const goalLong = typeof p.goalLong === 'string' ? p.goalLong : '';
+  p = normaliseDetails(p); // new detail fields: filled in empty, nothing else touched
   if (prob && p.goalFeeling && p.goalFeeling !== prob.oppositeTitle) {
     return { ...p, goalLong: goalLong || p.goalFeeling, goalFeeling: prob.oppositeTitle };
   }

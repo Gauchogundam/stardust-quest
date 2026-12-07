@@ -208,3 +208,27 @@ describe('morning sunrise and saves', () => {
     expect(sunriseDue((await a.load())!, today)).toBe(false);
   });
 });
+
+describe('persona details migration', () => {
+  it("an older save's persona and outfit load unchanged, with the new fields empty", async () => {
+    const today = '2026-12-07';
+    const s = createInitialState(today);
+    const old = { ...s, persona: { name: 'Nova', abilities: ['calm', 'brave'], look: { face: '🦊', color: '#e07aa8', accessory: '👑' }, problemId: 'overwhelm', goalFeeling: 'Calm', goalLong: 'Calm, one thing at a time', complete: true } };
+    old.day = { ...old.day, outfit: { pieces: { top: 'w-top-sweater', shoes: 'w-shoes-boots' } } };
+    mem.set('k', JSON.stringify(old));
+    const loaded = (await new LocalStorageAdapter('k').load())!;
+    expect(loaded.persona).toMatchObject({ name: 'Nova', abilities: ['calm', 'brave'], problemId: 'overwhelm', goalFeeling: 'Calm', complete: true, look: { face: '🦊', color: '#e07aa8', accessory: '👑' } });
+    expect(loaded.persona.values).toEqual([]);
+    expect(loaded.persona.pronouns).toBe('');
+    expect(loaded.day.outfit.pieces).toEqual({ top: 'w-top-sweater', shoes: 'w-shoes-boots' });
+  });
+  it('filled details survive a save and load', async () => {
+    const s = createInitialState('2026-12-07');
+    const a = new LocalStorageAdapter('k');
+    await a.save({ ...s, persona: { ...s.persona, values: ['Kindness'], why: 'To feel proud', favourites: 'Tea, Glitter' } });
+    const p = (await a.load())!.persona;
+    expect(p.values).toEqual(['Kindness']);
+    expect(p.why).toBe('To feel proud');
+    expect(p.favourites).toBe('Tea, Glitter');
+  });
+});

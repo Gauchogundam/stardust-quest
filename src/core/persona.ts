@@ -56,7 +56,10 @@ export interface PersonaLook {
   accessory: string;
 }
 
-export interface PersonaState {
+import type { PersonaDetails } from './personaDetails';
+import { emptyDetails } from './personaDetails';
+
+export interface PersonaState extends PersonaDetails {
   name: string;
   abilities: string[];
   look: PersonaLook;
@@ -71,6 +74,7 @@ export interface PersonaState {
 }
 
 export const emptyPersona = (): PersonaState => ({
+  ...emptyDetails(),
   name: '',
   abilities: [],
   look: { face: LOOK_FACES[0], color: LOOK_COLORS[0], accessory: LOOK_ACCESSORIES[0] },

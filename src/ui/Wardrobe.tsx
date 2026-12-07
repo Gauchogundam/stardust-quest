@@ -4,6 +4,7 @@ import {
   MAX_SAVED_LOOKS, type WardrobeSlot,
 } from '../core';
 import { SampleTag } from './common';
+import { Character } from './Character';
 import { useGame } from './store';
 
 const SLOT_LABEL: Record<WardrobeSlot, string> = { top: 'Top', bottom: 'Bottom', shoes: 'Shoes', extra: 'Extra' };
@@ -28,6 +29,7 @@ export function OutfitPicker() {
         Pick at least one piece. <SampleTag />
       </p>
 
+      <div className="outfit-character"><Character persona={s.persona} worn={worn} height={190} /></div>
       <div className="outfit-preview" aria-label="Today's outfit">
         {WARDROBE_SLOTS.map((slot) => {
           const p = worn[slot] ? pieceById(worn[slot]) : undefined;

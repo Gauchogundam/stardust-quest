@@ -8,7 +8,7 @@ import { Gauge, SampleTag, Segmented } from './common';
 import { useGame } from './store';
 import { Credits } from './StepSheet';
 import { MyDay, ReminderSettings } from './notify';
-import { PersonaCard } from './PersonaFlow';
+import { MePersona } from './MePersona';
 import { useNav } from './nav';
 
 export function Me({ openEnd }: { openEnd: () => void }) {
@@ -27,6 +27,8 @@ export function Me({ openEnd }: { openEnd: () => void }) {
         <h1>{skin.icons.me} {L.meTitle}</h1>
       </header>
 
+      <MePersona edit={() => push({ persona: 0 })} />
+
       <section className="card center" data-me="level">
         <h2>{skin.icons.level} {L.levelName} {s.level}</h2>
         <Gauge fraction={s.levelJoules / need} level={s.level} caption={L.eodGauge(s.levelJoules, need)} instant />
@@ -41,8 +43,6 @@ export function Me({ openEnd }: { openEnd: () => void }) {
       <MyDay />
 
       <ThemeCard />
-
-      <PersonaCard edit={() => push({ persona: 0 })} />
 
       <section className="card">
         <h2>🎁 {L.rewardsTitle}</h2>

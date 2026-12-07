@@ -655,6 +655,36 @@ p { margin: 6px 0; }
   .sr-hill.front { fill: #8c5b4a; }
 }
 
+/* ---------- character and persona on Me ---------- */
+.character { display: block; flex: none; }
+.outfit-character { display: flex; justify-content: center; margin: 6px 0; }
+.me-persona-top { display: flex; gap: 12px; align-items: center; }
+.me-persona-text { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.me-persona-text h2 { margin: 0; }
+.me-persona-text p { margin: 0; }
+.becoming { font-style: italic; }
+.dress, .details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.dress h3, .details h3 { font-family: var(--font-display, serif); font-size: 16px; margin: 0 0 6px; color: var(--title, var(--ink)); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dress-row { margin: 8px 0; }
+.dress-chips, .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.dress-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.dress-chips .chip { flex: none; white-space: nowrap; scroll-snap-align: start; }
+.chip { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface-dim); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; touch-action: manipulation; }
+.chip.on { border-color: var(--accent); background: var(--card-strong); box-shadow: 0 0 0 2px var(--accent) inset; font-weight: 700; }
+.chip:disabled { opacity: .55; cursor: default; }
+.chip-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); flex: none; }
+.chip.suggest { border-style: dashed; }
+.chip.suggest.on { border-style: solid; }
+.detail-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.detail-list li { border: 1px solid var(--line); border-radius: 14px; background: var(--surface-dim); }
+.detail-list li.open { border-color: var(--accent); background: var(--card-strong); }
+.detail-head { font: inherit; color: var(--ink); background: none; border: 0; width: 100%; text-align: left; padding: 10px 12px; min-height: 48px; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+.detail-label { font-weight: 700; font-size: 14px; color: var(--accent2, var(--ink)); }
+.detail-value { font-size: 14px; color: var(--muted, var(--ink)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.detail-editor { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.detail-editor p { margin: 0; }
+.own-row .input { flex: 1; min-width: 0; }
+
 .theme-location { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 8px; }
 
 /* Story tab */
